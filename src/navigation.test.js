@@ -9,10 +9,17 @@ import {
 } from './navigation.js';
 
 test('resolves root, known paths, legacy screen links, and unknown paths', () => {
-  assert.equal(getScreenIdFromPath('/'), 12);
+  assert.equal(getScreenIdFromPath('/'), 13);
   assert.equal(getScreenIdFromPath('/reception/'), 4);
   assert.equal(getScreenIdFromPath('/screen/9'), 9);
   assert.equal(getScreenIdFromPath('/not-a-screen'), 12);
+});
+
+test('keeps patient and staff entry points distinct from the portal chooser', () => {
+  assert.equal(getScreenIdFromPath('/'), 13);
+  assert.equal(getScreenIdFromPath('/booking'), 1);
+  assert.equal(getScreenIdFromPath('/login'), 12);
+  assert.equal(getScreenIdFromPath('/tv'), 9);
 });
 
 test('maps each staff role to its landing screen and menu', () => {
@@ -24,10 +31,11 @@ test('maps each staff role to its landing screen and menu', () => {
   assert.deepEqual(getScreensForRole('malik').map((screen) => screen.id), [10, 11]);
 });
 
-test('keeps patient and waiting-room routes public, but not staff pages', () => {
-  for (const screenId of [1, 2, 3, 9]) assert.equal(isPublicScreen(screenId), true);
+test('keeps the portal chooser, patient, and waiting-room routes public, but not staff pages', () => {
+  for (const screenId of [1, 2, 3, 9, 13]) assert.equal(isPublicScreen(screenId), true);
   assert.equal(isPublicScreen(4), false);
   assert.equal(isPublicScreen(12), false);
+  assert.equal(getAccessibleScreenId(13, null), 13);
 });
 
 test('allows public routes and redirects staff routes by the active role', () => {

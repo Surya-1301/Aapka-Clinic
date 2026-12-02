@@ -11,9 +11,10 @@ export const SCREENS = [
   { id: 10, path: '/report', label: 'Roz ki Report', role: 'MALIK', color: 'amber' },
   { id: 11, path: '/settings', label: 'Settings', role: 'MALIK', color: 'amber' },
   { id: 12, path: '/login', label: 'Login', role: 'STAFF', color: 'slate' },
+  { id: 13, path: '/', label: 'Choose Portal', role: 'PUBLIC', color: 'emerald' },
 ];
 
-export const PUBLIC_SCREEN_IDS = [1, 2, 3, 9];
+export const PUBLIC_SCREEN_IDS = [1, 2, 3, 9, 13];
 
 const ROLE_HOME_SCREEN_IDS = {
   reception: 4,
@@ -27,7 +28,7 @@ function normalizePath(pathname) {
 
 export function getScreenIdFromPath(pathname) {
   const normalizedPath = normalizePath(pathname);
-  if (normalizedPath === '/') return 12;
+  if (normalizedPath === '/') return 13;
 
   const screenMatch = normalizedPath.match(/^\/screen\/(\d+)$/);
   if (screenMatch) {

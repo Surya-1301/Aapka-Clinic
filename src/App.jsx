@@ -14,6 +14,7 @@ import {
   TokenConfirmScreen,
   LiveQueueScreen,
 } from './screens/PatientScreens.jsx';
+import PortalLandingScreen from './screens/PortalLandingScreen.jsx';
 import {
   AajKiListScreen,
   WalkInEntryScreen,
@@ -189,6 +190,7 @@ export default function App() {
   const isStaffPage = currentScreenId !== 12 && !isPublicScreen(currentScreenId);
   const screenContent = (
     <>
+      {currentScreenId === 13 && <PortalLandingScreen onNavigate={setActiveScreen} />}
       {currentScreenId === 1 && (
         <TokenBookingScreen
           state={state}
