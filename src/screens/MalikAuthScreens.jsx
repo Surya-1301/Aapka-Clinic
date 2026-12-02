@@ -1,0 +1,527 @@
+import React, { useState, useEffect } from 'react';
+import {
+  Download,
+  Plus,
+  Trash2,
+  Stethoscope,
+  LogOut,
+  ShieldCheck,
+  Check,
+} from 'lucide-react';
+import { updateSettings, addDoctor, removeDoctor, staffLogin } from '../api.js';
+
+export function RozKiReportScreen({ state, onNotify }) {
+  const aajTokens = state.tokens.filter((t) => t.day === 'aaj' && t.status !== 'CANCELLED');
+  const noShowCount = aajTokens.filter((t) => t.status === 'AAYA NAHI').length;
+  const completedCount = aajTokens.filter((t) => t.status === 'COMPLETED').length;
+  const waitingCount = aajTokens.filter((t) => t.status === 'WAITING').length;
+  const onlineCount = aajTokens.filter((t) => t.source === 'online').length;
+  const walkinCount = aajTokens.filter((t) => t.source === 'walk-in').length;
+  const avgDocMins = state.doctors[0]?.avgConsultMins || 5;
+  const avgWaitMins = waitingCount > 0 ? Math.max(avgDocMins, Math.round((waitingCount * avgDocMins) / 2)) : avgDocMins;
+
+  const maxCount = Math.max(...state.weeklyStats.map((d) => d.count), 1);
+
+  function handleDownloadCsv() {
+    const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const headers = ['Token', 'Patient Name', 'Phone', 'Doctor/OPD', 'Source', 'Status'];
+    const rows = aajTokens.map((t) => [
+      `#${t.number}`,
+      t.patientName,
+      t.phone,
+      t.opdName,
+      t.source,
+      t.status,
+    ]);
+    const csv = [headers, ...rows].map((r) => r.map(escapeCsv).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `aapka-clinic-report-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    onNotify('Aaj ki report CSV download ho gayi!');
+  }
+
+  return (
+    <div className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex items-center justify-between bg-emerald-600 px-5 pb-5 pt-6 text-white">
+        <div>
+          <h2 className="text-lg font-bold leading-tight">Roz ki Report</h2>
+          <p className="text-xs text-emerald-100">Malik · Aaj</p>
+        </div>
+        <button
+          type="button"
+          onClick={handleDownloadCsv}
+          title="Report Download"
+          className="flex items-center gap-1 rounded-lg bg-emerald-700/70 px-2.5 py-1.5 text-xs font-semibold hover:bg-emerald-700"
+        >
+          <Download className="h-3.5 w-3.5" />
+          CSV
+        </button>
+      </div>
+
+      <div className="p-5">
+        {/* KPI Cards */}
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-2xl bg-emerald-50 p-4">
+            <p className="text-[10px] font-bold tracking-wider text-slate-500">MAREEZ</p>
+            <p className="mt-1 text-3xl font-black text-slate-900">{aajTokens.length}</p>
+            <p className="mt-0.5 text-[11px] font-medium text-emerald-700">
+              {completedCount} dekhe gaye
+            </p>
+          </div>
+          <div className="rounded-2xl bg-slate-100 p-4">
+            <p className="text-[10px] font-bold tracking-wider text-slate-500">AVG WAIT</p>
+            <p className="mt-1 text-3xl font-black text-slate-900">{avgWaitMins}m</p>
+            <p className="mt-0.5 text-[11px] font-medium text-rose-600">
+              {noShowCount} aaya nahi
+            </p>
+          </div>
+        </div>
+
+        {/* Online vs Walk-in Pill */}
+        <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2 text-[11px] font-semibold text-slate-600">
+          <span>Online: {onlineCount}</span>
+          <span className="text-slate-300">|</span>
+          <span>Walk-in: {walkinCount}</span>
+          <span className="text-slate-300">|</span>
+          <span>Waiting: {waitingCount}</span>
+        </div>
+
+        {/* 7-Day Bar Chart */}
+        <div className="mt-7">
+          <div className="flex h-40 items-end justify-between gap-2 px-1">
+            {state.weeklyStats.map((item, idx) => {
+              const isToday = idx === state.weeklyStats.length - 1;
+              const heightPct = Math.max(15, Math.round((item.count / maxCount) * 100));
+              return (
+                <div key={item.day} className="flex flex-1 flex-col items-center gap-1.5">
+                  <span className="text-[10px] font-bold text-slate-500">{item.count}</span>
+                  <div className="flex h-28 w-full items-end">
+                    <div
+                      className={`w-full rounded-t-lg transition-all duration-500 ${
+                        isToday ? 'bg-emerald-600' : 'bg-emerald-200'
+                      }`}
+                      style={{ height: `${heightPct}%` }}
+                    />
+                  </div>
+                  <span
+                    className={`text-[10px] font-semibold ${
+                      isToday ? 'text-emerald-700' : 'text-slate-400'
+                    }`}
+                  >
+                    {item.day}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function SettingsScreen({ state, onNotify }) {
+  const { settings, doctors } = state;
+  const [clinicName, setClinicName] = useState(settings.clinicName);
+  const [limit, setLimit] = useState(String(settings.tokenLimit));
+  const [timing, setTiming] = useState(settings.opdTiming);
+  const [editingRule, setEditingRule] = useState(false);
+
+  useEffect(() => {
+    if (!editingRule) {
+      setClinicName(settings.clinicName);
+      setLimit(String(settings.tokenLimit));
+      setTiming(settings.opdTiming);
+    }
+  }, [settings.clinicName, settings.tokenLimit, settings.opdTiming, editingRule]);
+
+  const [showAddDoc, setShowAddDoc] = useState(false);
+  const [docName, setDocName] = useState('');
+  const [docOpd, setDocOpd] = useState('');
+  const [docTime, setDocTime] = useState('10 AM – 2 PM');
+  const [docMins, setDocMins] = useState('5');
+
+  async function toggleOnline() {
+    try {
+      const nextVal = !settings.onlineTokenEnabled;
+      await updateSettings({ onlineTokenEnabled: nextVal });
+      onNotify(`Online token booking ${nextVal ? 'ON' : 'OFF'} ho gayi.`);
+    } catch (err) {
+      onNotify(err.message);
+    }
+  }
+
+  async function saveRules(e) {
+    e.preventDefault();
+    try {
+      await updateSettings({
+        clinicName: clinicName.trim() || 'Aapka Clinic',
+        tokenLimit: Math.max(1, Number(limit) || 60),
+        opdTiming: timing.trim() || '10-2 · 5-9',
+      });
+      setEditingRule(false);
+      onNotify('Clinic rules update ho gaye!');
+    } catch (err) {
+      onNotify(err.message);
+    }
+  }
+
+  async function handleAddDoctor(e) {
+    e.preventDefault();
+    if (!docName.trim()) return;
+    try {
+      await addDoctor({
+        name: docName,
+        opdName: docOpd,
+        timing: docTime,
+        avgConsultMins: Number(docMins) || 5,
+      });
+      setDocName('');
+      setDocOpd('');
+      setDocMins('5');
+      setShowAddDoc(false);
+      onNotify(`${docName} add ho gaye!`);
+    } catch (err) {
+      onNotify(err.message);
+    }
+  }
+
+  async function handleRemoveDoctor(doc) {
+    try {
+      await removeDoctor(doc.id);
+      onNotify(`${doc.name} remove kar diye gaye.`);
+    } catch (err) {
+      onNotify(err.message);
+    }
+  }
+
+  return (
+    <div className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="bg-emerald-600 px-5 pb-5 pt-6 text-white">
+        <h2 className="text-lg font-bold leading-tight">Settings</h2>
+        <p className="text-xs text-emerald-100">Malik</p>
+      </div>
+
+      <div className="divide-y divide-slate-100 px-5 py-2">
+        {/* Online Token Toggle */}
+        <div className="flex items-center justify-between py-4">
+          <span className="text-sm font-semibold text-slate-800">Online token</span>
+          <button
+            type="button"
+            onClick={toggleOnline}
+            className={`relative h-7 w-12 rounded-full transition ${
+              settings.onlineTokenEnabled ? 'bg-emerald-600' : 'bg-slate-300'
+            }`}
+          >
+            <span
+              className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${
+                settings.onlineTokenEnabled ? 'left-6' : 'left-1'
+              }`}
+            />
+          </button>
+        </div>
+
+        {/* Token Limit & OPD Timing */}
+        {!editingRule ? (
+          <>
+            <div
+              onClick={() => setEditingRule(true)}
+              className="flex cursor-pointer items-center justify-between py-4 hover:bg-slate-50"
+            >
+              <span className="text-sm font-semibold text-slate-800">Token limit</span>
+              <span className="text-sm font-bold text-emerald-600">
+                {settings.tokenLimit} / din
+              </span>
+            </div>
+            <div
+              onClick={() => setEditingRule(true)}
+              className="flex cursor-pointer items-center justify-between py-4 hover:bg-slate-50"
+            >
+              <span className="text-sm font-semibold text-slate-800">OPD timing</span>
+              <span className="text-sm font-bold text-emerald-600">{settings.opdTiming}</span>
+            </div>
+          </>
+        ) : (
+          <form onSubmit={saveRules} className="space-y-3 py-4">
+            <div>
+              <label className="text-[11px] font-bold text-slate-400">CLINIC NAME</label>
+              <input
+                type="text"
+                value={clinicName}
+                onChange={(e) => setClinicName(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-1.5 text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-slate-400">TOKEN LIMIT (/ DIN)</label>
+              <input
+                type="number"
+                value={limit}
+                onChange={(e) => setLimit(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-1.5 text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-slate-400">OPD TIMING</label>
+              <input
+                type="text"
+                value={timing}
+                onChange={(e) => setTiming(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-1.5 text-sm"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingRule(false)}
+                className="rounded-lg px-3 py-1 text-xs font-semibold text-slate-500"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white"
+              >
+                <Check className="h-3.5 w-3.5" /> Save
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* Doctors */}
+        <div className="py-4">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-semibold text-slate-800">Doctors</span>
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-bold text-emerald-600">{doctors.length}</span>
+              <button
+                type="button"
+                onClick={() => setShowAddDoc(!showAddDoc)}
+                className="rounded-lg bg-emerald-50 p-1 text-emerald-700 hover:bg-emerald-100"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-3 space-y-2">
+            {doctors.map((doc) => (
+              <div
+                key={doc.id}
+                className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs"
+              >
+                <div>
+                  <p className="font-bold text-slate-800">{doc.name}</p>
+                  <p className="text-slate-500">
+                    {doc.opdName} · {doc.timing}
+                  </p>
+                </div>
+                {doctors.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveDoctor(doc)}
+                    className="text-slate-400 hover:text-rose-600"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {showAddDoc && (
+            <form onSubmit={handleAddDoctor} className="mt-3 space-y-2 rounded-xl border border-slate-200 p-3">
+              <input
+                type="text"
+                value={docName}
+                onChange={(e) => setDocName(e.target.value)}
+                placeholder="Doctor ka naam (e.g. Dr. Khan)"
+                required
+                className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+              />
+              <input
+                type="text"
+                value={docOpd}
+                onChange={(e) => setDocOpd(e.target.value)}
+                placeholder="OPD (e.g. Dental OPD)"
+                className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+              />
+              <input
+                type="text"
+                value={docTime}
+                onChange={(e) => setDocTime(e.target.value)}
+                placeholder="Timing (e.g. 5 PM – 9 PM)"
+                className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+              />
+              <input
+                type="number"
+                min={1}
+                max={60}
+                value={docMins}
+                onChange={(e) => setDocMins(e.target.value)}
+                placeholder="Avg consult mins (e.g. 5)"
+                className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+              />
+              <button
+                type="submit"
+                className="w-full rounded-lg bg-emerald-600 py-1.5 text-xs font-bold text-white"
+              >
+                Doctor Add Karein
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavigate, onNotify }) {
+  const [phone, setPhone] = useState('9876543210');
+  const [otp, setOtp] = useState('1234');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const res = await staffLogin(phone, otp);
+      onLoginSuccess(res.user);
+      onNotify(`${res.user.name} (${res.user.role}) login ho gaye!`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-[390px] overflow-hidden rounded-[2rem] border-4 border-slate-900 bg-gradient-to-b from-emerald-50/70 to-white p-6 shadow-2xl">
+      <div className="flex flex-col items-center pt-4 text-center">
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500 text-white shadow-lg shadow-emerald-500/30">
+          <Stethoscope className="h-8 w-8" />
+        </div>
+        <h2 className="mt-4 text-xl font-extrabold text-slate-900">Aapka Clinic</h2>
+        <p className="text-xs font-medium text-slate-500">Staff Login</p>
+      </div>
+
+      {currentUser ? (
+        <div className="mt-6 space-y-4 rounded-2xl border border-emerald-200 bg-white p-5 text-center shadow-sm">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+            <ShieldCheck className="h-6 w-6" />
+          </div>
+          <div>
+            <p className="text-base font-bold text-slate-900">{currentUser.name}</p>
+            <p className="mt-0.5 text-xs font-semibold uppercase tracking-wider text-emerald-700">
+              Role: {currentUser.role}
+            </p>
+            <p className="mt-1 text-xs text-slate-400">+91 {currentUser.phone}</p>
+          </div>
+          {onNavigate && (
+            <button
+              type="button"
+              onClick={() => {
+                if (currentUser.role === 'reception') onNavigate(4);
+                else if (currentUser.role === 'doctor') onNavigate(7);
+                else if (currentUser.role === 'malik') onNavigate(10);
+              }}
+              className="w-full rounded-xl bg-emerald-600 py-2.5 text-xs font-bold tracking-wide text-white hover:bg-emerald-700"
+            >
+              {currentUser.role === 'reception'
+                ? 'OPEN RECEPTION'
+                : currentUser.role === 'doctor'
+                ? 'OPEN DOCTOR PANEL'
+                : 'OPEN MALIK REPORT'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onLogout}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+          >
+            <LogOut className="h-4 w-4" />
+            LOGOUT
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={handleLogin} className="mt-6 space-y-4">
+          <div>
+            <label className="mb-1 block text-[11px] font-semibold tracking-wider text-slate-400">
+              MOBILE
+            </label>
+            <div className="flex items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 focus-within:border-emerald-500">
+              <span className="mr-2 text-sm font-semibold text-slate-500">+91</span>
+              <input
+                type="tel"
+                maxLength={10}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
+                className="w-full bg-transparent text-sm font-medium text-slate-900 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-semibold tracking-wider text-slate-400">
+              OTP
+            </label>
+            <input
+              type="password"
+              maxLength={4}
+              value={otp}
+              onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+              placeholder="••••"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm tracking-[0.4em] text-slate-900 focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+
+          {error && <p className="text-xs font-medium text-rose-600">{error}</p>}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-xl bg-emerald-600 py-3 text-sm font-bold tracking-wider text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700"
+          >
+            {loading ? 'VERIFYING...' : 'LOGIN'}
+          </button>
+
+          {/* Quick demo role switcher */}
+          <div className="rounded-xl bg-slate-100 p-3 text-center">
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              Demo Staff Accounts (OTP: 1234)
+            </p>
+            <div className="flex justify-center gap-1.5">
+              {[
+                { label: 'Reception', p: '9876543210' },
+                { label: 'Doctor', p: '9876543211' },
+                { label: 'Malik', p: '9876543212' },
+              ].map((acc) => (
+                <button
+                  key={acc.p}
+                  type="button"
+                  onClick={() => {
+                    setPhone(acc.p);
+                    setOtp('1234');
+                  }}
+                  className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                    phone === acc.p
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-white text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {acc.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
