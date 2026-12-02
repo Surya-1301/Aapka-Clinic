@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Stethoscope, CheckCircle2 } from 'lucide-react';
 import { fetchState, resetDemoData } from './api.js';
-import ClinicAppShell from './components/ClinicAppShell.jsx';
+import ClinicAppShell from './Admin/ClinicAppShell.jsx';
 import {
   SCREENS,
   getAccessibleScreenId,
@@ -13,23 +13,23 @@ import {
   TokenBookingScreen,
   TokenConfirmScreen,
   LiveQueueScreen,
-} from './screens/PatientScreens.jsx';
-import PortalLandingScreen from './screens/PortalLandingScreen.jsx';
+} from './User/PatientScreens.jsx';
+import PortalLandingScreen from './PortalLandingScreen.jsx';
 import {
   AajKiListScreen,
   WalkInEntryScreen,
   PatientSearchScreen,
-} from './screens/ReceptionScreens.jsx';
+} from './Admin/ReceptionScreens.jsx';
 import {
   NextPatientScreen,
   PatientHistoryScreen,
   TVScreen,
-} from './screens/DoctorTvScreens.jsx';
+} from './Admin/DoctorTvScreens.jsx';
 import {
   RozKiReportScreen,
   SettingsScreen,
   StaffLoginScreen,
-} from './screens/MalikAuthScreens.jsx';
+} from './Admin/MalikAuthScreens.jsx';
 
 function readStoredJson(key) {
   try {
@@ -119,7 +119,7 @@ export default function App() {
   function handleLogout() {
     setStaffUser(null);
     setActiveScreen(12);
-    notify('Logout ho gaye.');
+    notify('You have been logged out.');
   }
 
   useEffect(() => {
@@ -136,7 +136,7 @@ export default function App() {
       })
       .catch((err) => {
         console.error(err);
-        setLoadError(err.message || 'Server se connect nahi ho pa raha hai.');
+        setLoadError(err.message || 'Could not connect to the server.');
       });
 
     const es = new EventSource('/api/stream');
@@ -160,7 +160,7 @@ export default function App() {
       setState(fresh);
       setActiveToken(null);
       setSelectedPatient(null);
-      notify('Demo data reset ho gaya!');
+      notify('Demo data has been reset.');
     } catch (err) {
       notify(err.message || 'Reset failed');
     }
@@ -171,14 +171,14 @@ export default function App() {
       <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
         <div className="flex flex-col items-center gap-3 text-center text-sm font-semibold text-slate-600">
           <Stethoscope className="h-6 w-6 animate-pulse text-emerald-600" />
-          <span>{loadError || 'Aapka Clinic load ho raha hai...'}</span>
+          <span>{loadError || 'Loading Aapka Clinic...'}</span>
           {loadError && (
             <button
               type="button"
               onClick={() => window.location.reload()}
               className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700"
             >
-              Dobara Try Karein
+              Try Again
             </button>
           )}
         </div>

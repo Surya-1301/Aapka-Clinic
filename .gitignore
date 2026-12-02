@@ -1,5 +1,7 @@
 node_modules/
 dist/
+frontend/dist/
 data/
+backend/data/
 .worktrees/
 .superpowers/

@@ -49,7 +49,7 @@ app.post('/api/tokens', (req, res) => {
   try {
     const { name, phone, doctorId, day, source } = req.body;
     if (!name?.trim() || !phone?.trim()) {
-      return res.status(400).json({ error: 'Naam aur phone number zaroori hai.' });
+      return res.status(400).json({ error: 'Name and phone number are required.' });
     }
     const token = store.bookToken({ name, phone, doctorId, day, source });
     broadcastUpdate();
@@ -82,12 +82,12 @@ app.post('/api/doctor/next', (req, res) => {
   }
 });
 
-// Add visit note / dawa / advice to patient history
+// Add medication or advice to a patient's visit history
 app.post('/api/patients/:id/visits', (req, res) => {
   try {
     const { summary, notes = '', advice = '', attachments = [] } = req.body;
     if (!summary?.trim()) {
-      return res.status(400).json({ error: 'Visit summary zaroori hai.' });
+      return res.status(400).json({ error: 'Visit summary is required.' });
     }
     const visit = store.addPatientVisit(req.params.id, { summary, notes, advice, attachments });
     broadcastUpdate();
@@ -97,19 +97,19 @@ app.post('/api/patients/:id/visits', (req, res) => {
   }
 });
 
-// Update clinic settings (Malik)
+// Update clinic settings (clinic admin)
 app.patch('/api/settings', (req, res) => {
   const settings = store.updateSettings(req.body);
   broadcastUpdate();
   res.json(settings);
 });
 
-// Add / remove doctors (Malik)
+// Add or remove doctors (clinic admin)
 app.post('/api/doctors', (req, res) => {
   try {
     const { name, opdName, timing, avgConsultMins } = req.body;
     if (!name?.trim()) {
-      return res.status(400).json({ error: 'Doctor ka naam zaroori hai.' });
+      return res.status(400).json({ error: 'Doctor name is required.' });
     }
     const doc = store.addDoctor({ name, opdName, timing, avgConsultMins });
     broadcastUpdate();
@@ -134,11 +134,11 @@ app.post('/api/auth/login', (req, res) => {
   const { phone, otp } = req.body;
   const cleanPhone = (phone || '').replace(/\D/g, '').slice(-10);
   if (otp !== '1234') {
-    return res.status(401).json({ error: 'Galat OTP. Demo OTP: 1234' });
+    return res.status(401).json({ error: 'Incorrect OTP. Demo OTP: 1234' });
   }
   const staff = store.data.staff.find((s) => s.phone === cleanPhone);
   if (!staff) {
-    return res.status(404).json({ error: 'Yeh mobile number clinic staff mein registered nahi hai.' });
+    return res.status(404).json({ error: 'This phone number is not registered as clinic staff.' });
   }
   res.json({ user: staff });
 });
@@ -151,7 +151,7 @@ app.post('/api/reset', (_req, res) => {
 });
 
 // Serve built frontend if present
-const distDir = path.join(__dirname, '..', 'dist');
+const distDir = path.join(__dirname, '..', 'frontend', 'dist');
 if (fs.existsSync(distDir)) {
   app.use(express.static(distDir));
   app.get('/{*splat}', (_req, res) => {

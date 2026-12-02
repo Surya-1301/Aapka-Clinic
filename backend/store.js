@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.join(__dirname, '..', 'data');
+const DATA_DIR = path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'clinic.json');
 
 function createInitialData() {
@@ -35,18 +35,18 @@ function createInitialData() {
     staff: [
       { id: 'staff-1', name: 'Priya (Reception)', phone: '9876543210', role: 'reception' },
       { id: 'staff-2', name: 'Dr. Sharma', phone: '9876543211', role: 'doctor', doctorId: 'doc-1' },
-      { id: 'staff-3', name: 'Clinic Malik', phone: '9876543212', role: 'malik' },
+      { id: 'staff-3', name: 'Clinic Admin', phone: '9876543212', role: 'malik' },
     ],
     patients: [
       {
         id: 'pat-1',
-        name: 'Mareez A',
+        name: 'Patient A',
         phone: '9811122334',
         visits: [
           {
             id: 'vis-3',
             date: '12 Sep',
-            summary: 'Bukhar · Dawa 5 din',
+            summary: 'Fever · 5-day medication',
             notes: 'High fever 101°F, mild throat congestion. Advised rest and hydration.',
             advice: 'Paracetamol 500mg SOS, Azithromycin 500mg OD x 5 days',
             attachments: ['Blood_Report_CBC.pdf'],
@@ -54,7 +54,7 @@ function createInitialData() {
           {
             id: 'vis-2',
             date: '20 Aug',
-            summary: 'Follow-up · Theek',
+            summary: 'Follow-up · Improving',
             notes: 'BP normal (120/80). Patient feeling much better.',
             advice: 'Continue multivitamins for 2 weeks',
             attachments: [],
@@ -62,7 +62,7 @@ function createInitialData() {
           {
             id: 'vis-1',
             date: '2 Aug',
-            summary: 'Pehli visit · Checkup',
+            summary: 'Initial visit · Checkup',
             notes: 'Routine general health checkup. Mild weakness reported.',
             advice: 'Iron + Folic acid supplement daily after lunch',
             attachments: [],
@@ -71,13 +71,13 @@ function createInitialData() {
       },
       {
         id: 'pat-2',
-        name: 'Mareez A (bachcha)',
+        name: 'Patient A (child)',
         phone: '9811122334',
         visits: [
           {
             id: 'vis-4',
             date: '2 Aug',
-            summary: 'Pehli visit · Checkup',
+            summary: 'Initial visit · Checkup',
             notes: 'Pediatric routine checkup and vaccination counseling.',
             advice: 'Vitamin D3 drops daily',
             attachments: [],
@@ -86,13 +86,13 @@ function createInitialData() {
       },
       {
         id: 'pat-3',
-        name: 'Mareez B',
+        name: 'Patient B',
         phone: '9822233445',
         visits: [
           {
             id: 'vis-5',
             date: '10 Sep',
-            summary: 'Khansi · Syrup 3 din',
+            summary: 'Cough · Syrup for 3 days',
             notes: 'Dry cough since 4 days.',
             advice: 'Cough syrup 5ml TDS, warm salt water gargle',
             attachments: [],
@@ -101,19 +101,19 @@ function createInitialData() {
       },
       {
         id: 'pat-4',
-        name: 'Mareez C',
+        name: 'Patient C',
         phone: '9833344556',
         visits: [],
       },
       {
         id: 'pat-5',
-        name: 'Mareez D',
+        name: 'Patient D',
         phone: '9844455667',
         visits: [],
       },
       {
         id: 'pat-6',
-        name: 'Mareez E',
+        name: 'Patient E',
         phone: '9855566778',
         visits: [],
       },
@@ -145,7 +145,7 @@ function createInitialData() {
         id: `tok-${idx + 1}`,
         number: idx + 1,
         patientId: `pat-${(idx % 6) + 3}`,
-        patientName: `Mareez ${String.fromCharCode(70 + idx)}`,
+        patientName: `Patient ${String.fromCharCode(70 + idx)}`,
         phone: `98000000${String(idx + 10).padStart(2, '0')}`,
         doctorId: 'doc-1',
         opdName: 'General OPD',
@@ -160,7 +160,7 @@ function createInitialData() {
         id: 'tok-12',
         number: 12,
         patientId: 'pat-1',
-        patientName: 'Mareez A',
+        patientName: 'Patient A',
         phone: '9811122334',
         doctorId: 'doc-1',
         opdName: 'General OPD',
@@ -175,7 +175,7 @@ function createInitialData() {
         id: 'tok-13',
         number: 13,
         patientId: 'pat-3',
-        patientName: 'Mareez B',
+        patientName: 'Patient B',
         phone: '9822233445',
         doctorId: 'doc-1',
         opdName: 'General OPD',
@@ -190,7 +190,7 @@ function createInitialData() {
         id: 'tok-14',
         number: 14,
         patientId: 'pat-4',
-        patientName: 'Mareez C',
+        patientName: 'Patient C',
         phone: '9833344556',
         doctorId: 'doc-1',
         opdName: 'General OPD',
@@ -205,7 +205,7 @@ function createInitialData() {
         id: 'tok-15',
         number: 15,
         patientId: 'pat-5',
-        patientName: 'Mareez D',
+        patientName: 'Patient D',
         phone: '9844455667',
         doctorId: 'doc-1',
         opdName: 'General OPD',
@@ -220,7 +220,7 @@ function createInitialData() {
         id: 'tok-16',
         number: 16,
         patientId: 'pat-6',
-        patientName: 'Mareez E',
+        patientName: 'Patient E',
         phone: '9855566778',
         doctorId: 'doc-1',
         opdName: 'General OPD',
@@ -263,12 +263,12 @@ function createInitialData() {
       },
     ],
     weeklyStats: [
-      { day: 'Som', count: 42 },
-      { day: 'Mangal', count: 38 },
-      { day: 'Budh', count: 51 },
-      { day: 'Guru', count: 46 },
-      { day: 'Shukr', count: 58 },
-      { day: 'Shani', count: 49 },
+      { day: 'Mon', count: 42 },
+      { day: 'Tue', count: 38 },
+      { day: 'Wed', count: 51 },
+      { day: 'Thu', count: 46 },
+      { day: 'Fri', count: 58 },
+      { day: 'Sat', count: 49 },
     ],
   };
 }
@@ -355,12 +355,12 @@ class ClinicStore {
 
   bookToken({ name, phone, doctorId, day = 'aaj', source = 'online' }) {
     if (source === 'online' && !this.data.settings.onlineTokenEnabled) {
-      throw new Error('Online token booking abhi band hai. Kripya clinic reception par sampark karein.');
+      throw new Error('Online token booking is currently closed. Please contact the clinic reception.');
     }
 
     const dayTokens = this.data.tokens.filter((t) => t.day === day && t.status !== 'CANCELLED');
     if (dayTokens.length >= this.data.settings.tokenLimit) {
-      throw new Error(`Aaj ki token limit (${this.data.settings.tokenLimit}) poori ho chuki hai.`);
+      throw new Error(`Today's token limit (${this.data.settings.tokenLimit}) has been reached.`);
     }
 
     const doctor = this.data.doctors.find((d) => d.id === doctorId) || this.data.doctors[0];
@@ -395,7 +395,7 @@ class ClinicStore {
 
   updateTokenStatus(tokenId, { status, arrived }) {
     const token = this.data.tokens.find((t) => t.id === tokenId);
-    if (!token) throw new Error('Token nahi mila');
+    if (!token) throw new Error('Token not found.');
     if (status) {
       if (status === 'CHAL RAHA') {
         // Complete any existing CHAL RAHA for the same doctor & day
@@ -437,7 +437,7 @@ class ClinicStore {
 
   addPatientVisit(patientId, { summary, notes, advice, attachments = [] }) {
     const patient = this.data.patients.find((p) => p.id === patientId);
-    if (!patient) throw new Error('Mareez nahi mila');
+    if (!patient) throw new Error('Patient not found.');
 
     const todayLabel = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
     const visit = {
@@ -492,7 +492,7 @@ class ClinicStore {
 
   removeDoctor(doctorId) {
     if (this.data.doctors.length <= 1) {
-      throw new Error('Kam se kam 1 doctor hona zaroori hai.');
+      throw new Error('At least one doctor must remain.');
     }
     this.data.doctors = this.data.doctors.filter((d) => d.id !== doctorId);
     this.save();

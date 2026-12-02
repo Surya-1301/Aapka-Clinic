@@ -10,6 +10,7 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { bookToken, updateToken } from '../api.js';
+import { getDayLabel, getStatusLabel } from '../displayText.js';
 
 export function TokenBookingScreen({ state, onBooked, onNotify }) {
   const { settings, doctors, tokens } = state;
@@ -30,9 +31,9 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
-    if (!name.trim()) return setError('Kripya mareez ka naam daalein.');
+    if (!name.trim()) return setError('Please enter the patient name.');
     if (phone.replace(/\D/g, '').length < 10) {
-      return setError('Kripya 10-digit mobile number daalein.');
+      return setError('Please enter a valid 10-digit phone number.');
     }
     setLoading(true);
     try {
@@ -44,7 +45,7 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
         source: 'online',
       });
       onBooked(token);
-      onNotify(`Token #${token.number} book ho gaya!`);
+      onNotify(`Token #${token.number} has been booked.`);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -58,7 +59,7 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
       try {
         await navigator.share({
           title: `${settings.clinicName} — Online Token`,
-          text: `${settings.clinicName} mein online token book karein:`,
+          text: `Book an online token at ${settings.clinicName}:`,
           url,
         });
         return;
@@ -69,7 +70,7 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
     if (navigator.clipboard?.writeText) {
       navigator.clipboard
         .writeText(url)
-        .then(() => onNotify('Booking link copy ho gaya! WhatsApp/Instagram par share karein.'))
+        .then(() => onNotify('Booking link copied. Share it on WhatsApp or Instagram.'))
         .catch(() => onNotify(`Booking link: ${url}`));
     } else {
       onNotify(`Booking link: ${url}`);
@@ -131,7 +132,7 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
                   <div className="mt-0.5 flex items-center justify-between text-xs text-slate-500">
                     <span>{doc.timing}</span>
                     <span className="font-medium text-slate-600">
-                      {waitingForDoc} line mein · ~{estMins}m
+                      {waitingForDoc} people ahead · ~{estMins} min
                     </span>
                   </div>
                 </div>
@@ -140,12 +141,12 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
           })}
         </div>
 
-        {/* Day Selector: Aaj / Kal */}
+        {/* Day selector */}
         <div className="flex items-center justify-between">
           <div className="flex gap-2">
             {[
-              { id: 'aaj', label: 'Aaj' },
-              { id: 'kal', label: 'Kal' },
+              { id: 'aaj', label: 'Today' },
+              { id: 'kal', label: 'Tomorrow' },
             ].map((d) => (
               <button
                 key={d.id}
@@ -171,22 +172,22 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <span>
               {!settings.onlineTokenEnabled
-                ? 'Online token booking abhi Malik ne band ki hai.'
-                : `Aaj ki token limit (${settings.tokenLimit}) poori ho chuki hai. Kal ke liye try karein.`}
+                ? 'Online token booking has been turned off by the clinic admin.'
+                : `Today's token limit (${settings.tokenLimit}) has been reached. Try booking for tomorrow.`}
             </span>
           </div>
         )}
 
-        {/* Naam */}
+        {/* Patient name */}
         <div>
           <label className="mb-1 block text-[11px] font-semibold tracking-wider text-slate-400">
-            NAAM
+            NAME
           </label>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Mareez ka naam"
+            placeholder="Patient name"
             disabled={isClosed}
             className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:bg-slate-100"
           />
@@ -218,7 +219,7 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
           disabled={loading || isClosed}
           className="w-full rounded-xl bg-emerald-600 py-3 text-sm font-bold tracking-wide text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none"
         >
-          {loading ? 'BOOK HO RAHA HAI...' : 'TOKEN LO'}
+          {loading ? 'BOOKING...' : 'BOOK TOKEN'}
         </button>
       </form>
     </div>
@@ -239,7 +240,7 @@ export function TokenConfirmScreen({ state, activeToken, onViewQueue, onCancelle
     setCancelling(true);
     try {
       await updateToken(token.id, { status: 'CANCELLED' });
-      onNotify(`Token #${token.number} cancel kar diya gaya.`);
+      onNotify(`Token #${token.number} has been cancelled.`);
       onCancelled();
     } catch (err) {
       onNotify(err.message);
@@ -251,7 +252,7 @@ export function TokenConfirmScreen({ state, activeToken, onViewQueue, onCancelle
   return (
     <div className="mx-auto w-full max-w-[390px] overflow-hidden rounded-[2rem] border-4 border-slate-900 bg-white shadow-2xl">
       <div className="bg-emerald-600 px-5 pb-5 pt-6 text-white">
-        <h2 className="text-lg font-bold leading-tight">Token Confirm</h2>
+        <h2 className="text-lg font-bold leading-tight">Token Confirmation</h2>
         <p className="text-xs text-emerald-100">{state.settings.clinicName}</p>
       </div>
 
@@ -260,20 +261,20 @@ export function TokenConfirmScreen({ state, activeToken, onViewQueue, onCancelle
           <Check className="h-7 w-7 stroke-[3]" />
         </div>
 
-        <p className="text-[11px] font-bold tracking-[0.2em] text-slate-400">AAPKA TOKEN</p>
+        <p className="text-[11px] font-bold tracking-[0.2em] text-slate-400">YOUR TOKEN</p>
         <p className="my-1 text-6xl font-black tracking-tight text-slate-900">
           {token ? `#${token.number}` : '—'}
         </p>
         <p className="text-xs font-medium text-slate-500">
           {token
-            ? `${token.patientName} · ${token.opdName} · ${token.day === 'kal' ? 'Kal' : 'Aaj'}`
-            : 'Koi active token nahi hai'}
+            ? `${token.patientName} · ${token.opdName} · ${getDayLabel(token.day)}`
+            : 'No active token'}
         </p>
 
         <div className="mt-4 rounded-xl bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800">
           {token?.status === 'CANCELLED'
-            ? 'Yeh token cancel ho chuka hai'
-            : `Andaazan time: ${token?.estimatedTime ?? '—'}`}
+            ? 'This token has been cancelled'
+            : `Estimated time: ${token?.estimatedTime ?? '—'}`}
         </div>
 
         {token && token.status !== 'CANCELLED' ? (
@@ -282,7 +283,7 @@ export function TokenConfirmScreen({ state, activeToken, onViewQueue, onCancelle
             onClick={onViewQueue}
             className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3.5 text-sm font-bold tracking-wide text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700"
           >
-            LIVE QUEUE DEKHEIN
+            VIEW LIVE QUEUE
             <ArrowRight className="h-4 w-4" />
           </button>
         ) : (
@@ -291,7 +292,7 @@ export function TokenConfirmScreen({ state, activeToken, onViewQueue, onCancelle
             onClick={onCancelled}
             className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 text-sm font-bold tracking-wide text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700"
           >
-            NAYA TOKEN BOOK KAREIN
+            BOOK ANOTHER TOKEN
             <ArrowRight className="h-4 w-4" />
           </button>
         )}
@@ -302,15 +303,15 @@ export function TokenConfirmScreen({ state, activeToken, onViewQueue, onCancelle
             onClick={() => {
               if (!token) return;
               const msg = encodeURIComponent(
-                `Namaste ${token.patientName}, ${state.settings.clinicName} mein aapka Token #${token.number} (${token.opdName}, ${token.day === 'kal' ? 'Kal' : 'Aaj'}) confirm ho gaya hai. Andaazan time: ${token.estimatedTime}.`
+                `Hello ${token.patientName}, your token #${token.number} for ${token.opdName} at ${state.settings.clinicName} is confirmed for ${getDayLabel(token.day)}. Estimated time: ${token.estimatedTime}.`
               );
               window.open(`https://wa.me/91${token.phone}?text=${msg}`, '_blank', 'noopener,noreferrer');
-              onNotify(`WhatsApp message +91 ${token.phone} ke liye khul gaya.`);
+              onNotify(`WhatsApp message opened for +91 ${token.phone}.`);
             }}
             className="flex items-center gap-1.5 font-medium text-emerald-700 hover:text-emerald-800"
           >
             <MessageSquare className="h-3.5 w-3.5" />
-            WhatsApp pe bhejo
+            Send on WhatsApp
           </button>
 
           {token && token.status !== 'CANCELLED' && token.status !== 'COMPLETED' && (
@@ -321,7 +322,7 @@ export function TokenConfirmScreen({ state, activeToken, onViewQueue, onCancelle
               className="flex items-center gap-1 font-medium text-rose-600 hover:text-rose-700"
             >
               <XCircle className="h-3.5 w-3.5" />
-              Token cancel karein
+              Cancel token
             </button>
           )}
         </div>
@@ -376,7 +377,7 @@ export function LiveQueueScreen({ state, activeToken, onSelectToken, onNotify })
       !alertedRef.current
     ) {
       alertedRef.current = true;
-      onNotify(`Alert: Token #${myNumber} ki baari jaldi aane wali hai (${aheadCount} aage)!`);
+      onNotify(`Alert: Token #${myNumber} is coming up soon (${aheadCount} ahead).`);
     }
     if (!reminderOn) {
       alertedRef.current = false;
@@ -423,7 +424,7 @@ export function LiveQueueScreen({ state, activeToken, onSelectToken, onNotify })
       <div className="p-5">
         {/* Dark Navy Current Token Card */}
         <div className="rounded-2xl bg-[#0B1221] p-6 text-center shadow-lg">
-          <p className="text-[11px] font-bold tracking-[0.2em] text-slate-400">ABHI CHAL RAHA</p>
+          <p className="text-[11px] font-bold tracking-[0.2em] text-slate-400">NOW SERVING</p>
           <p className="tv-glow mt-1 text-6xl font-black text-emerald-400">
             {currentNumber !== null ? `#${currentNumber}` : '—'}
           </p>
@@ -431,17 +432,17 @@ export function LiveQueueScreen({ state, activeToken, onSelectToken, onNotify })
 
         {/* My Token vs Ahead */}
         <div className="mt-5 flex items-center justify-between text-sm font-bold">
-          <span className="text-slate-900">Aapka: #{myNumber}</span>
+          <span className="text-slate-900">Your token: #{myNumber}</span>
           <span className="text-emerald-600">
             {myToken?.status === 'CHAL RAHA'
-              ? 'Aapki baari hai!'
+              ? "It's your turn!"
               : myToken?.status === 'COMPLETED'
-              ? 'Checkup ho gaya'
+              ? 'Visit complete'
               : myToken?.status === 'CANCELLED'
               ? 'Cancelled'
               : myToken?.status === 'AAYA NAHI'
-              ? 'Skipped (Aaya Nahi)'
-              : `${aheadCount} aage`}
+              ? getStatusLabel(myToken.status)
+              : `${aheadCount} ahead`}
           </span>
         </div>
 
@@ -456,16 +457,16 @@ export function LiveQueueScreen({ state, activeToken, onSelectToken, onNotify })
         {/* Estimated Wait Time */}
         <div className="mt-5 rounded-xl bg-slate-100 px-4 py-3 text-center text-sm font-semibold text-slate-800">
           {myToken?.status === 'CHAL RAHA'
-            ? 'Doctor cabin mein jaayein!'
+            ? "Please go to the doctor's room."
             : myToken?.status === 'COMPLETED'
-            ? 'Visit poori ho chuki hai'
+            ? 'Your visit is complete.'
             : myToken?.status === 'CANCELLED'
-            ? 'Yeh token cancel ho chuka hai'
+            ? 'This token has been cancelled.'
             : myToken?.status === 'AAYA NAHI'
-            ? 'Reception par sampark karein'
+            ? 'Please contact reception.'
             : myDay === 'kal'
-            ? `Kal ke liye booked · Andaazan ${myToken?.estimatedTime}`
-            : `~ ${estWaitMins} min mein aapki baari`}
+            ? `Booked for tomorrow · Estimated ${myToken?.estimatedTime}`
+            : `~${estWaitMins} min until your turn`}
         </div>
 
         {/* Live Indicator */}
@@ -481,8 +482,8 @@ export function LiveQueueScreen({ state, activeToken, onSelectToken, onNotify })
             setReminderOn(!reminderOn);
             onNotify(
               !reminderOn
-                ? 'Reminder ON: 2 number pehle aapko alert milega.'
-                : 'Reminder band kar diya gaya.'
+                ? 'Reminder on: you will be alerted when two tokens remain.'
+                : 'Reminder turned off.'
             );
           }}
           className={`mt-5 flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-semibold transition ${
@@ -492,7 +493,7 @@ export function LiveQueueScreen({ state, activeToken, onSelectToken, onNotify })
           }`}
         >
           <Bell className="h-3.5 w-3.5" />
-          {reminderOn ? 'Baari se pehle reminder: ON' : 'Baari aane se pehle reminder lagayein'}
+          {reminderOn ? 'Turn reminder: On' : 'Get a reminder before your turn'}
         </button>
       </div>
     </div>

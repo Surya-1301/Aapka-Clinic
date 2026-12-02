@@ -1,13 +1,17 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 
-const server = spawn(process.execPath, ['server/index.js'], {
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const server = spawn(process.execPath, [path.join(__dirname, 'index.js')], {
   env: { ...process.env, PORT: '3001' },
   stdio: 'inherit',
 });
 
 const vite = spawn(
   process.platform === 'win32' ? 'npx.cmd' : 'npx',
-  ['vite'],
+  ['vite', '--config', 'frontend/vite.config.js'],
   {
     env: { ...process.env, API_PORT: '3001' },
     stdio: 'inherit',

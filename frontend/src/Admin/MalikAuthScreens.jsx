@@ -9,6 +9,13 @@ import {
   Check,
 } from 'lucide-react';
 import { updateSettings, addDoctor, removeDoctor, staffLogin } from '../api.js';
+import { getDayLabel, getStatusLabel } from '../displayText.js';
+
+const STAFF_ROLE_LABELS = {
+  reception: 'Reception',
+  doctor: 'Doctor',
+  malik: 'Clinic Admin',
+};
 
 export function RozKiReportScreen({ state, onNotify }) {
   const aajTokens = state.tokens.filter((t) => t.day === 'aaj' && t.status !== 'CANCELLED');
@@ -31,7 +38,7 @@ export function RozKiReportScreen({ state, onNotify }) {
       t.phone,
       t.opdName,
       t.source,
-      t.status,
+      getStatusLabel(t.status),
     ]);
     const csv = [headers, ...rows].map((r) => r.map(escapeCsv).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
@@ -41,15 +48,15 @@ export function RozKiReportScreen({ state, onNotify }) {
     a.download = `aapka-clinic-report-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    onNotify('Aaj ki report CSV download ho gayi!');
+    onNotify("Today's report CSV has been downloaded.");
   }
 
   return (
     <div className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex items-center justify-between bg-emerald-600 px-5 pb-5 pt-6 text-white">
         <div>
-          <h2 className="text-lg font-bold leading-tight">Roz ki Report</h2>
-          <p className="text-xs text-emerald-100">Malik · Aaj</p>
+          <h2 className="text-lg font-bold leading-tight">Daily Report</h2>
+          <p className="text-xs text-emerald-100">Clinic Admin · Today</p>
         </div>
         <button
           type="button"
@@ -66,17 +73,17 @@ export function RozKiReportScreen({ state, onNotify }) {
         {/* KPI Cards */}
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-2xl bg-emerald-50 p-4">
-            <p className="text-[10px] font-bold tracking-wider text-slate-500">MAREEZ</p>
+            <p className="text-[10px] font-bold tracking-wider text-slate-500">PATIENTS</p>
             <p className="mt-1 text-3xl font-black text-slate-900">{aajTokens.length}</p>
             <p className="mt-0.5 text-[11px] font-medium text-emerald-700">
-              {completedCount} dekhe gaye
+              {completedCount} seen
             </p>
           </div>
           <div className="rounded-2xl bg-slate-100 p-4">
             <p className="text-[10px] font-bold tracking-wider text-slate-500">AVG WAIT</p>
             <p className="mt-1 text-3xl font-black text-slate-900">{avgWaitMins}m</p>
             <p className="mt-0.5 text-[11px] font-medium text-rose-600">
-              {noShowCount} aaya nahi
+              {noShowCount} skipped
             </p>
           </div>
         </div>
@@ -112,7 +119,7 @@ export function RozKiReportScreen({ state, onNotify }) {
                       isToday ? 'text-emerald-700' : 'text-slate-400'
                     }`}
                   >
-                    {item.day}
+                    {getDayLabel(item.day)}
                   </span>
                 </div>
               );
@@ -149,7 +156,7 @@ export function SettingsScreen({ state, onNotify }) {
     try {
       const nextVal = !settings.onlineTokenEnabled;
       await updateSettings({ onlineTokenEnabled: nextVal });
-      onNotify(`Online token booking ${nextVal ? 'ON' : 'OFF'} ho gayi.`);
+      onNotify(`Online token booking turned ${nextVal ? 'on' : 'off'}.`);
     } catch (err) {
       onNotify(err.message);
     }
@@ -164,7 +171,7 @@ export function SettingsScreen({ state, onNotify }) {
         opdTiming: timing.trim() || '10-2 · 5-9',
       });
       setEditingRule(false);
-      onNotify('Clinic rules update ho gaye!');
+      onNotify('Clinic rules updated.');
     } catch (err) {
       onNotify(err.message);
     }
@@ -184,7 +191,7 @@ export function SettingsScreen({ state, onNotify }) {
       setDocOpd('');
       setDocMins('5');
       setShowAddDoc(false);
-      onNotify(`${docName} add ho gaye!`);
+      onNotify(`${docName} added.`);
     } catch (err) {
       onNotify(err.message);
     }
@@ -193,7 +200,7 @@ export function SettingsScreen({ state, onNotify }) {
   async function handleRemoveDoctor(doc) {
     try {
       await removeDoctor(doc.id);
-      onNotify(`${doc.name} remove kar diye gaye.`);
+      onNotify(`${doc.name} removed.`);
     } catch (err) {
       onNotify(err.message);
     }
@@ -203,7 +210,7 @@ export function SettingsScreen({ state, onNotify }) {
     <div className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="bg-emerald-600 px-5 pb-5 pt-6 text-white">
         <h2 className="text-lg font-bold leading-tight">Settings</h2>
-        <p className="text-xs text-emerald-100">Malik</p>
+        <p className="text-xs text-emerald-100">Clinic Admin</p>
       </div>
 
       <div className="divide-y divide-slate-100 px-5 py-2">
@@ -234,7 +241,7 @@ export function SettingsScreen({ state, onNotify }) {
             >
               <span className="text-sm font-semibold text-slate-800">Token limit</span>
               <span className="text-sm font-bold text-emerald-600">
-                {settings.tokenLimit} / din
+                {settings.tokenLimit} / day
               </span>
             </div>
             <div
@@ -257,7 +264,7 @@ export function SettingsScreen({ state, onNotify }) {
               />
             </div>
             <div>
-              <label className="text-[11px] font-bold text-slate-400">TOKEN LIMIT (/ DIN)</label>
+              <label className="text-[11px] font-bold text-slate-400">TOKEN LIMIT (PER DAY)</label>
               <input
                 type="number"
                 value={limit}
@@ -339,7 +346,7 @@ export function SettingsScreen({ state, onNotify }) {
                 type="text"
                 value={docName}
                 onChange={(e) => setDocName(e.target.value)}
-                placeholder="Doctor ka naam (e.g. Dr. Khan)"
+                placeholder="Doctor name (e.g. Dr. Khan)"
                 required
                 className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
               />
@@ -370,7 +377,7 @@ export function SettingsScreen({ state, onNotify }) {
                 type="submit"
                 className="w-full rounded-lg bg-emerald-600 py-1.5 text-xs font-bold text-white"
               >
-                Doctor Add Karein
+                Add Doctor
               </button>
             </form>
           )}
@@ -393,7 +400,7 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
     try {
       const res = await staffLogin(phone, otp);
       onLoginSuccess(res.user);
-      onNotify(`${res.user.name} (${res.user.role}) login ho gaye!`);
+      onNotify(`${res.user.name} (${STAFF_ROLE_LABELS[res.user.role] || res.user.role}) logged in.`);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -419,7 +426,7 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
           <div>
             <p className="text-base font-bold text-slate-900">{currentUser.name}</p>
             <p className="mt-0.5 text-xs font-semibold uppercase tracking-wider text-emerald-700">
-              Role: {currentUser.role}
+              Role: {STAFF_ROLE_LABELS[currentUser.role] || currentUser.role}
             </p>
             <p className="mt-1 text-xs text-slate-400">+91 {currentUser.phone}</p>
           </div>
@@ -437,7 +444,7 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
                 ? 'OPEN RECEPTION'
                 : currentUser.role === 'doctor'
                 ? 'OPEN DOCTOR PANEL'
-                : 'OPEN MALIK REPORT'}
+                : 'OPEN CLINIC ADMIN REPORT'}
             </button>
           )}
           <button
@@ -500,7 +507,7 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
               {[
                 { label: 'Reception', p: '9876543210' },
                 { label: 'Doctor', p: '9876543211' },
-                { label: 'Malik', p: '9876543212' },
+                { label: 'Clinic Admin', p: '9876543212' },
               ].map((acc) => (
                 <button
                   key={acc.p}

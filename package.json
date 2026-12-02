@@ -2,13 +2,13 @@
   "name": "aapka-clinic",
   "version": "1.0.0",
   "type": "module",
-  "main": "server/index.js",
+  "main": "backend/index.js",
   "scripts": {
-    "server": "node server/index.js",
-    "dev": "node server/dev.js",
-    "build": "vite build",
+    "server": "node backend/index.js",
+    "dev": "node backend/dev.js",
+    "build": "vite build --config frontend/vite.config.js",
     "test": "node --test",
-    "start": "node server/index.js"
+    "start": "node backend/index.js"
   },
   "keywords": [],
   "author": "",

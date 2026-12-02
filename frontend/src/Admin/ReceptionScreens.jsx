@@ -12,6 +12,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { bookToken, updateToken } from '../api.js';
+import { getDayLabel, getStatusLabel } from '../displayText.js';
 
 const STATUS_BADGE = {
   'CHAL RAHA': 'bg-emerald-100 text-emerald-700',
@@ -55,7 +56,7 @@ export function AajKiListScreen({ state, onNotify }) {
   async function handleStatusChange(token, newStatus) {
     try {
       await updateToken(token.id, { status: newStatus });
-      onNotify(`Token #${token.number} status: ${newStatus}`);
+      onNotify(`Token #${token.number} status: ${getStatusLabel(newStatus)}.`);
     } catch (err) {
       onNotify(err.message);
     }
@@ -66,8 +67,8 @@ export function AajKiListScreen({ state, onNotify }) {
       await updateToken(token.id, { arrived: !token.arrived });
       onNotify(
         !token.arrived
-          ? `Token #${token.number} (${token.patientName}) Arrived mark ho gaya.`
-          : `Token #${token.number} arrival unmark.`
+          ? `Token #${token.number} (${token.patientName}) marked as arrived.`
+          : `Arrival status cleared for token #${token.number}.`
       );
     } catch (err) {
       onNotify(err.message);
@@ -80,7 +81,7 @@ export function AajKiListScreen({ state, onNotify }) {
       <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-600 px-6 py-4 text-white">
         <div className="flex items-center gap-3">
           <h2 className="text-lg font-bold">
-            {dayFilter === 'aaj' ? 'Aaj ki List' : 'Kal ki List'}
+            {getDayLabel(dayFilter)}'s Queue
           </h2>
           <div className="flex rounded-lg bg-emerald-700/60 p-0.5 text-[11px] font-semibold">
             {['aaj', 'kal'].map((d) => (
@@ -92,13 +93,13 @@ export function AajKiListScreen({ state, onNotify }) {
                   dayFilter === d ? 'bg-white text-emerald-700' : 'text-emerald-100'
                 }`}
               >
-                {d === 'aaj' ? 'Aaj' : 'Kal'}
+                {getDayLabel(d)}
               </button>
             ))}
           </div>
         </div>
         <span className="text-xs font-bold tracking-widest text-emerald-100">
-          {dayFilter.toUpperCase()} · {dayAllTokens.length} MAREEZ
+          {getDayLabel(dayFilter).toUpperCase()} · {dayAllTokens.length} PATIENTS
         </span>
       </div>
 
@@ -130,7 +131,7 @@ export function AajKiListScreen({ state, onNotify }) {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Naam ya token number se search..."
+            placeholder="Search by name or token number..."
             className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-emerald-500 focus:outline-none"
           />
         </div>
@@ -140,7 +141,7 @@ export function AajKiListScreen({ state, onNotify }) {
           onChange={(e) => setDoctorFilter(e.target.value)}
           className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:outline-none"
         >
-          <option value="all">Sabhi Doctors</option>
+          <option value="all">All doctors</option>
           {state.doctors.map((d) => (
             <option key={d.id} value={d.id}>
               {d.name} ({d.opdName})
@@ -165,7 +166,7 @@ export function AajKiListScreen({ state, onNotify }) {
               statusFilter === 'all' ? 'bg-slate-900 text-white' : 'text-slate-600'
             }`}
           >
-            Sabhi ({dayAllTokens.length})
+            All ({dayAllTokens.length})
           </button>
         </div>
       </div>
@@ -174,7 +175,7 @@ export function AajKiListScreen({ state, onNotify }) {
       <div className="max-h-[420px] divide-y divide-slate-100 overflow-y-auto">
         {aajTokens.length === 0 ? (
           <div className="py-12 text-center text-sm text-slate-500">
-            Koi token nahi mila.
+            No tokens found.
           </div>
         ) : (
           aajTokens.map((token) => (
@@ -223,7 +224,7 @@ export function AajKiListScreen({ state, onNotify }) {
                   <button
                     type="button"
                     onClick={() => handleStatusChange(token, 'CHAL RAHA')}
-                    title="Doctor cabin mein bhejein"
+                    title="Send to the doctor's room"
                     className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100"
                   >
                     <Play className="mr-1 inline h-3 w-3" />
@@ -243,7 +244,7 @@ export function AajKiListScreen({ state, onNotify }) {
                     className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100"
                   >
                     <UserX className="mr-1 inline h-3 w-3" />
-                    {token.status === 'AAYA NAHI' ? 'Wapas Line Mein' : 'Aaya Nahi'}
+                    {token.status === 'AAYA NAHI' ? 'Return to waiting' : 'Mark as skipped'}
                   </button>
                 )}
 
@@ -263,7 +264,7 @@ export function AajKiListScreen({ state, onNotify }) {
                     STATUS_BADGE[token.status] || 'bg-slate-100 text-slate-600'
                   }`}
                 >
-                  {token.status}
+                  {getStatusLabel(token.status)}
                 </span>
               </div>
             </div>
@@ -293,9 +294,9 @@ export function WalkInEntryScreen({ state, onNotify }) {
   async function handleCreate(e) {
     e.preventDefault();
     setError('');
-    if (!name.trim()) return setError('Mareez ka naam daalein.');
+    if (!name.trim()) return setError('Please enter the patient name.');
     if (phone.replace(/\D/g, '').length < 10) {
-      return setError('10-digit mobile number daalein.');
+      return setError('Please enter a valid 10-digit phone number.');
     }
     setLoading(true);
     try {
@@ -309,7 +310,7 @@ export function WalkInEntryScreen({ state, onNotify }) {
       setCreatedToken(token);
       setName('');
       setPhone('');
-      onNotify(`Walk-in Token #${token.number} ban gaya!`);
+      onNotify(`Walk-in token #${token.number} created.`);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -328,13 +329,13 @@ export function WalkInEntryScreen({ state, onNotify }) {
         <form onSubmit={handleCreate} className="space-y-4 md:col-span-3">
           <div>
             <label className="mb-1 block text-[11px] font-semibold tracking-wider text-slate-400">
-              NAAM
+              NAME
             </label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Naya mareez"
+              placeholder="New patient"
               className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
             />
           </div>
@@ -380,20 +381,20 @@ export function WalkInEntryScreen({ state, onNotify }) {
             disabled={loading}
             className="w-full rounded-xl bg-emerald-600 py-3 text-sm font-bold tracking-wide text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:bg-slate-300"
           >
-            {loading ? 'BAN RAHA HAI...' : 'TOKEN BANAO'}
+            {loading ? 'CREATING...' : 'CREATE TOKEN'}
           </button>
         </form>
 
         {/* Generated Token Card */}
         <div className="flex flex-col items-center justify-center rounded-2xl bg-emerald-50/70 p-6 text-center md:col-span-2">
-          <p className="text-[11px] font-bold tracking-[0.2em] text-slate-500">NAYA TOKEN</p>
+          <p className="text-[11px] font-bold tracking-[0.2em] text-slate-500">NEW TOKEN</p>
           <p className="my-2 text-6xl font-black text-emerald-600">
             #{createdToken ? createdToken.number : nextPredicted}
           </p>
           <p className="text-xs font-medium text-slate-600">
             {createdToken
               ? `${createdToken.patientName} · ${createdToken.estimatedTime}`
-              : 'Agla walk-in number'}
+              : 'Next walk-in number'}
           </p>
 
           <div className="mt-5 flex gap-2">
@@ -401,7 +402,7 @@ export function WalkInEntryScreen({ state, onNotify }) {
               type="button"
               onClick={() => {
                 if (!createdToken) {
-                  onNotify('Pehle token banayein, phir slip print karein.');
+                  onNotify('Create a token before printing the slip.');
                   return;
                 }
                 const win = window.open('', '_blank', 'width=360,height=440');
@@ -422,10 +423,10 @@ export function WalkInEntryScreen({ state, onNotify }) {
                     </body></html>
                   `);
                   win.document.close();
-                  onNotify(`Token #${createdToken.number} slip print ke liye khul gayi.`);
+                  onNotify(`Token #${createdToken.number} slip opened for printing.`);
                 } else {
                   window.print?.();
-                  onNotify('Token slip print dialog khul gaya.');
+                  onNotify('Token slip print dialog opened.');
                 }
               }}
               className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-emerald-50"
@@ -437,19 +438,19 @@ export function WalkInEntryScreen({ state, onNotify }) {
               type="button"
               onClick={() => {
                 if (!createdToken) {
-                  onNotify('Token banane ke baad SMS bhejein.');
+                  onNotify('Create a token before sending an SMS.');
                   return;
                 }
                 const body = encodeURIComponent(
-                  `${state.settings.clinicName}: Aapka Token #${createdToken.number} (${createdToken.opdName}) ban gaya hai. Est. time: ${createdToken.estimatedTime}.`
+                  `${state.settings.clinicName}: Your token #${createdToken.number} (${createdToken.opdName}) has been created. Estimated time: ${createdToken.estimatedTime}.`
                 );
                 window.open(`sms:+91${createdToken.phone}?body=${body}`, '_self');
-                onNotify(`SMS +91 ${createdToken.phone} ke liye ready hai.`);
+                onNotify(`SMS is ready for +91 ${createdToken.phone}.`);
               }}
               className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-emerald-50"
             >
               <MessageSquare className="h-3.5 w-3.5 text-emerald-600" />
-              SMS ✓
+              Send SMS
             </button>
           </div>
         </div>
@@ -480,18 +481,18 @@ export function PatientSearchScreen({ state, onSelectPatient }) {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Phone number (e.g. 98111) ya naam daalein..."
+            placeholder="Search by phone number or name (e.g. 98111)..."
             className="w-full rounded-xl border-2 border-emerald-500 bg-white py-2.5 pl-10 pr-4 text-sm font-medium text-slate-900 focus:outline-none"
           />
         </div>
 
         <div className="space-y-3">
           {filtered.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-500">Koi mareez nahi mila.</p>
+            <p className="py-8 text-center text-sm text-slate-500">No patients found.</p>
           ) : (
             filtered.map((patient) => {
               const visitCount = patient.visits.length;
-              const lastDate = patient.visits[0]?.date || 'Naya mareez';
+              const lastDate = patient.visits[0]?.date || 'New patient';
               const todayToken = state.tokens.find(
                 (t) =>
                   t.day === 'aaj' &&
@@ -515,7 +516,7 @@ export function PatientSearchScreen({ state, onSelectPatient }) {
                         <p className="text-sm font-bold text-slate-900">{patient.name}</p>
                         {todayToken && (
                           <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
-                            #{todayToken.number} · {todayToken.status}
+                                          #{todayToken.number} · {getStatusLabel(todayToken.status)}
                           </span>
                         )}
                       </div>

@@ -42,11 +42,11 @@ export function NextPatientScreen({ state, staffUser, onOpenHistory, onNotify })
       if (res.current) {
         onNotify(
           action === 'skip'
-            ? `Token #${res.previous?.number} skip kiya. Ab #${res.current.number} (${res.current.patientName}) chal raha hai.`
-            : `Ab Token #${res.current.number} (${res.current.patientName}) ki baari hai!`
+            ? `Token #${res.previous?.number} skipped. Token #${res.current.number} (${res.current.patientName}) is now being seen.`
+            : `It is now token #${res.current.number} (${res.current.patientName})'s turn.`
         );
       } else {
-        onNotify('Queue mein aur koi waiting mareez nahi hai.');
+        onNotify('No other patients are waiting.');
       }
     } catch (err) {
       onNotify(err.message);
@@ -81,7 +81,7 @@ export function NextPatientScreen({ state, staffUser, onOpenHistory, onNotify })
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-[11px] font-bold tracking-[0.18em] text-slate-400">ABHI</p>
+              <p className="text-[11px] font-bold tracking-[0.18em] text-slate-400">CURRENT PATIENT</p>
               <p className="mt-1 text-5xl font-black text-slate-900">
                 {current ? `#${current.number}` : '—'}
               </p>
@@ -90,7 +90,7 @@ export function NextPatientScreen({ state, staffUser, onOpenHistory, onNotify })
                   ? `${current.patientName} · ${visitCount}${
                       visitCount === 1 ? 'st' : visitCount === 2 ? 'nd' : visitCount === 3 ? 'rd' : 'th'
                     } visit`
-                  : 'Koi mareez cabin mein nahi hai'}
+                  : 'No patient is currently in the room'}
               </p>
             </div>
             {currentPatient && (
@@ -106,10 +106,10 @@ export function NextPatientScreen({ state, staffUser, onOpenHistory, onNotify })
           </div>
         </div>
 
-        {/* Agle 3 Tokens */}
+        {/* Next 3 tokens */}
         <div className="mt-5 flex items-center justify-between px-1 text-xs font-semibold tracking-wide text-slate-500">
           <div>
-            AGLE:{' '}
+            UP NEXT:{' '}
             {upcoming.length > 0 ? (
               <span className="inline-flex flex-wrap items-center gap-2 text-slate-700">
                 {upcoming.map((t) => (
@@ -125,11 +125,11 @@ export function NextPatientScreen({ state, staffUser, onOpenHistory, onNotify })
                 ))}
               </span>
             ) : (
-              <span className="text-slate-400">Koi waiting nahi</span>
+              <span className="text-slate-400">No patients waiting</span>
             )}
           </div>
           <span className="text-[11px] font-medium text-slate-400">
-            {completedCount} done · {waitingCount} wait
+            {completedCount} completed · {waitingCount} waiting
           </span>
         </div>
 
@@ -153,7 +153,7 @@ export function NextPatientScreen({ state, staffUser, onOpenHistory, onNotify })
               className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
             >
               <SkipForward className="h-3.5 w-3.5" />
-              Skip / Hold (Aaya Nahi)
+              Skip / Hold (No-show)
             </button>
           )}
         </div>
@@ -165,7 +165,7 @@ export function NextPatientScreen({ state, staffUser, onOpenHistory, onNotify })
 export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, onNotify }) {
   const patient =
     state.patients.find((p) => p.id === selectedPatient?.id) ||
-    state.patients.find((p) => p.name === 'Mareez A') ||
+    state.patients.find((p) => p.name === 'Patient A') ||
     state.patients[0];
 
   const [showAdd, setShowAdd] = useState(false);
@@ -191,7 +191,7 @@ export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, 
       setAdvice('');
       setAttachment('');
       setShowAdd(false);
-      onNotify(`${patient.name} ki nayi visit history save ho gayi!`);
+      onNotify(`New visit history saved for ${patient.name}.`);
     } catch (err) {
       onNotify(err.message);
     } finally {
@@ -249,7 +249,7 @@ export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, 
               type="text"
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
-              placeholder="Short summary (e.g. Bukhar · Dawa 5 din)"
+              placeholder="Short summary (e.g. Fever · Medication for 5 days)"
               required
               className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:border-violet-500 focus:outline-none"
             />
@@ -264,7 +264,7 @@ export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, 
               type="text"
               value={advice}
               onChange={(e) => setAdvice(e.target.value)}
-              placeholder="Dawa / advice..."
+              placeholder="Medication / advice..."
               className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:border-violet-500 focus:outline-none"
             />
             <input
@@ -296,7 +296,7 @@ export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, 
         {/* Timeline */}
         <div className="relative space-y-4 pl-6 before:absolute before:bottom-2 before:left-[7px] before:top-2 before:w-0.5 before:bg-slate-200">
           {patient?.visits.length === 0 ? (
-            <p className="py-6 text-xs text-slate-500">Abhi tak koi purani visit record nahi hai.</p>
+            <p className="py-6 text-xs text-slate-500">No previous visits recorded yet.</p>
           ) : (
             patient?.visits.map((visit, idx) => (
               <div key={visit.id} className="relative">
@@ -311,7 +311,7 @@ export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, 
                   {visit.notes && <p className="mt-1 text-xs text-slate-600">{visit.notes}</p>}
                   {visit.advice && (
                     <p className="mt-1.5 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-800">
-                      Dawa / Advice: {visit.advice}
+                      Medication / Advice: {visit.advice}
                     </p>
                   )}
                   {visit.attachments?.length > 0 && (
@@ -389,7 +389,7 @@ export function TVScreen({ state }) {
     ) {
       lastAnnouncedRef.current = state.currentToken.number;
       const msg = new SpeechSynthesisUtterance(
-        `Token number ${state.currentToken.number}, kripya doctor cabin mein aayein.`
+        `Token number ${state.currentToken.number}, please come to the doctor's room.`
       );
       msg.lang = 'en-IN';
       window.speechSynthesis.cancel();
@@ -419,7 +419,7 @@ export function TVScreen({ state }) {
             }`}
           >
             {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-            {voiceEnabled ? 'Awaaz ON' : 'Awaaz OFF'}
+            {voiceEnabled ? 'Voice on' : 'Voice off'}
           </button>
           <button
             type="button"
@@ -439,7 +439,7 @@ export function TVScreen({ state }) {
       <div className="grid items-center gap-8 md:grid-cols-5">
         {/* Left: Current Token */}
         <div className="md:col-span-3">
-          <p className="text-xs font-bold tracking-[0.22em] text-slate-400">ABHI CHAL RAHA</p>
+          <p className="text-xs font-bold tracking-[0.22em] text-slate-400">NOW SERVING</p>
           <p className="tv-glow mt-2 text-8xl font-black tracking-tight text-emerald-400 md:text-[7.5rem] leading-none">
             {currentNumber !== null ? `#${currentNumber}` : '—'}
           </p>
@@ -464,10 +464,10 @@ export function TVScreen({ state }) {
 
         {/* Right: Next 3 Tokens */}
         <div className="space-y-3 md:col-span-2">
-          <p className="text-xs font-bold tracking-[0.2em] text-slate-400">AGLE</p>
+          <p className="text-xs font-bold tracking-[0.2em] text-slate-400">UP NEXT</p>
           {upcoming.length === 0 ? (
             <div className="rounded-2xl bg-[#151F33] px-5 py-4 text-sm font-medium text-slate-400">
-              Koi waiting token nahi
+              No patients waiting
             </div>
           ) : (
             upcoming.map((t) => (
