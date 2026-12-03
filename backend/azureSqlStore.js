@@ -657,6 +657,26 @@ export class AzureSqlStore {
       .query('UPDATE dbo.staff SET password_hash = @passwordHash WHERE id = @id');
   }
 
+  async deleteStaffAccount(staffId, requestingStaffId) {
+    if (staffId === requestingStaffId) {
+      throw new Error('You cannot delete your own active account.');
+    }
+    const primaryPool = await this.getPool(this.getPrimaryShardId());
+    const allRes = await primaryPool.request().query('SELECT id, role FROM dbo.staff');
+    const target = allRes.recordset.find((r) => r.id === staffId);
+    if (!target) throw new Error('Staff account not found.');
+
+    const adminCount = allRes.recordset.filter((r) => normalizeRole(r.role) === 'clinic_admin').length;
+    if (normalizeRole(target.role) === 'clinic_admin' && adminCount <= 1) {
+      throw new Error('At least one Clinic Admin account must remain.');
+    }
+
+    await primaryPool
+      .request()
+      .input('id', sql.NVarChar(64), staffId)
+      .query('DELETE FROM dbo.staff WHERE id = @id');
+  }
+
   async bookToken({ name, phone, doctorId, clinicId, day = 'today', source = 'online' }) {
     const normalizedDay = normalizeDay(day);
     const snapshot = await this.getSnapshot();

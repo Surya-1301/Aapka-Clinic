@@ -406,6 +406,20 @@ class ClinicStore {
     this.save();
   }
 
+  deleteStaffAccount(staffId, requestingStaffId) {
+    if (staffId === requestingStaffId) {
+      throw new Error('You cannot delete your own active account.');
+    }
+    const target = this.data.staff.find((s) => s.id === staffId);
+    if (!target) throw new Error('Staff account not found.');
+    const adminCount = this.data.staff.filter((s) => s.role === 'clinic_admin').length;
+    if (target.role === 'clinic_admin' && adminCount <= 1) {
+      throw new Error('At least one Clinic Admin account must remain.');
+    }
+    this.data.staff = this.data.staff.filter((s) => s.id !== staffId);
+    this.save();
+  }
+
   getStorageMetrics() {
     return [
       {

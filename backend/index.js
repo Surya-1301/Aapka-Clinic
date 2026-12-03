@@ -288,6 +288,16 @@ app.post('/api/staff/:id/reset-password', requireAuth(['clinic_admin']), async (
   }
 });
 
+// Permanently delete a staff account (admin only)
+app.delete('/api/staff/:id', requireAuth(['clinic_admin']), async (req, res) => {
+  try {
+    await store.deleteStaffAccount(req.params.id, req.authUser.sub);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 // Serve built frontend if present
 const distDir = path.join(__dirname, '..', 'frontend', 'dist');
 if (fs.existsSync(distDir)) {

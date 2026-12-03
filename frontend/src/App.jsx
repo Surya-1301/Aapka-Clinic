@@ -259,7 +259,7 @@ export default function App() {
       )}
       {currentScreenId === 9 && <TVScreen state={state} />}
       {currentScreenId === 10 && <DailyReportScreen state={state} onNotify={notify} />}
-      {currentScreenId === 11 && <SettingsScreen state={state} onNotify={notify} />}
+      {currentScreenId === 11 && <SettingsScreen state={state} staffUser={staffUser} onNotify={notify} />}
       {currentScreenId === 12 && (
         <StaffLoginScreen
           currentUser={staffUser}

@@ -22,6 +22,7 @@ import {
   fetchStaff,
   createStaffAccount,
   resetStaffPassword,
+  deleteStaffAccount,
 } from '../api.js';
 import { getDayLabel, getStatusLabel } from '../displayText.js';
 
@@ -145,7 +146,7 @@ export function DailyReportScreen({ state, onNotify }) {
   );
 }
 
-export function SettingsScreen({ state, onNotify }) {
+export function SettingsScreen({ state, staffUser, onNotify }) {
   const { settings, doctors } = state;
   const [clinicName, setClinicName] = useState(settings.clinicName);
   const [limit, setLimit] = useState(String(settings.tokenLimit));
@@ -215,6 +216,20 @@ export function SettingsScreen({ state, onNotify }) {
       setResetTargetId(null);
       setResetPwd('');
       onNotify(`Password reset for ${member.name}.`);
+    } catch (err) {
+      onNotify(err.message);
+    }
+  }
+
+  async function handleDeleteStaff(member) {
+    try {
+      await deleteStaffAccount(member.id);
+      setStaffList((prev) => prev.filter((item) => item.id !== member.id));
+      if (resetTargetId === member.id) {
+        setResetTargetId(null);
+        setResetPwd('');
+      }
+      onNotify(`${member.name} deleted permanently.`);
     } catch (err) {
       onNotify(err.message);
     }
@@ -501,16 +516,29 @@ export function SettingsScreen({ state, onNotify }) {
                       {member.email} · +91 {member.phone}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setResetTargetId(resetTargetId === member.id ? null : member.id);
-                      setResetPwd('');
-                    }}
-                    className="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
-                  >
-                    Reset password
-                  </button>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResetTargetId(resetTargetId === member.id ? null : member.id);
+                        setResetPwd('');
+                      }}
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                    >
+                      Reset password
+                    </button>
+                    {member.id !== staffUser?.id && (
+                      <button
+                        type="button"
+                        aria-label={`Delete ${member.name}`}
+                        title="Delete permanently"
+                        onClick={() => handleDeleteStaff(member)}
+                        className="rounded-lg border border-rose-200 bg-white p-1.5 text-rose-600 hover:bg-rose-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
                 {resetTargetId === member.id && (
                   <form

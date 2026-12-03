@@ -157,3 +157,11 @@ export async function resetStaffPassword(staffId, newPassword) {
   });
   return parseJsonResponse(res, 'Failed to reset password');
 }
+
+export async function deleteStaffAccount(staffId) {
+  const res = await fetch(getApiUrl(`/api/staff/${staffId}`), {
+    method: 'DELETE',
+    headers: authHeaders(),
+  });
+  return parseJsonResponse(res, 'Failed to delete staff account');
+}
