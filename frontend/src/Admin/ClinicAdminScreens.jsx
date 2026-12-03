@@ -429,15 +429,15 @@ export function SettingsScreen({ state, staffUser, onNotify }) {
                     {doc.opdName} · {doc.timing}
                   </p>
                 </div>
-                {doctors.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveDoctor(doc)}
-                    className="text-slate-400 hover:text-rose-600"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  aria-label={`Delete ${doc.name}`}
+                  title="Delete permanently"
+                  onClick={() => handleRemoveDoctor(doc)}
+                  className="shrink-0 rounded-lg border border-rose-200 bg-white p-1.5 text-rose-600 hover:bg-rose-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
               </div>
             ))}
           </div>
