@@ -11,11 +11,13 @@ import {
   Eye,
   EyeOff,
   Lock,
+  Pencil,
   User,
 } from 'lucide-react';
 import {
   updateSettings,
   addDoctor,
+  updateDoctor,
   removeDoctor,
   staffLogin,
   changePassword,
@@ -166,6 +168,11 @@ export function SettingsScreen({ state, staffUser, onNotify }) {
   const [docOpd, setDocOpd] = useState('');
   const [docTime, setDocTime] = useState('10 AM – 2 PM');
   const [docMins, setDocMins] = useState('5');
+  const [editingDocId, setEditingDocId] = useState(null);
+  const [editDocName, setEditDocName] = useState('');
+  const [editDocOpd, setEditDocOpd] = useState('');
+  const [editDocTime, setEditDocTime] = useState('');
+  const [editDocMins, setEditDocMins] = useState('5');
   const [currentPwd, setCurrentPwd] = useState('');
   const [newPwd, setNewPwd] = useState('');
   const [changingPwd, setChangingPwd] = useState(false);
@@ -308,6 +315,31 @@ export function SettingsScreen({ state, staffUser, onNotify }) {
     }
   }
 
+  function startEditDoctor(doc) {
+    setEditingDocId(doc.id);
+    setEditDocName(doc.name || '');
+    setEditDocOpd(doc.opdName || '');
+    setEditDocTime(doc.timing || '');
+    setEditDocMins(String(doc.avgConsultMins || 5));
+  }
+
+  async function handleSaveDoctor(e, doc) {
+    e.preventDefault();
+    if (!editDocName.trim()) return;
+    try {
+      await updateDoctor(doc.id, {
+        name: editDocName,
+        opdName: editDocOpd,
+        timing: editDocTime,
+        avgConsultMins: Number(editDocMins) || 5,
+      });
+      setEditingDocId(null);
+      onNotify(`${editDocName.trim()} updated.`);
+    } catch (err) {
+      onNotify(err.message);
+    }
+  }
+
   return (
     <div className="w-full flex-1 bg-white sm:flex-none sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
       <div className="bg-emerald-600 px-5 pb-5 pt-6 text-white">
@@ -419,25 +451,93 @@ export function SettingsScreen({ state, staffUser, onNotify }) {
 
           <div className="mt-3 space-y-2">
             {doctors.map((doc) => (
-              <div
-                key={doc.id}
-                className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs"
-              >
-                <div>
-                  <p className="font-bold text-slate-800">{doc.name}</p>
-                  <p className="text-slate-500">
-                    {doc.opdName} · {doc.timing}
-                  </p>
+              <div key={doc.id} className="rounded-xl bg-slate-50 px-3 py-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate font-bold text-slate-800">{doc.name}</p>
+                    <p className="truncate text-slate-500">
+                      {doc.opdName} · {doc.timing}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <button
+                      type="button"
+                      aria-label={`Edit ${doc.name}`}
+                      title="Edit doctor"
+                      onClick={() =>
+                        editingDocId === doc.id ? setEditingDocId(null) : startEditDoctor(doc)
+                      }
+                      className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Delete ${doc.name}`}
+                      title="Delete permanently"
+                      onClick={() => handleRemoveDoctor(doc)}
+                      className="rounded-lg border border-rose-200 bg-white p-1.5 text-rose-600 hover:bg-rose-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  aria-label={`Delete ${doc.name}`}
-                  title="Delete permanently"
-                  onClick={() => handleRemoveDoctor(doc)}
-                  className="shrink-0 rounded-lg border border-rose-200 bg-white p-1.5 text-rose-600 hover:bg-rose-50"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+
+                {editingDocId === doc.id && (
+                  <form
+                    onSubmit={(e) => handleSaveDoctor(e, doc)}
+                    className="mt-2.5 space-y-2 border-t border-slate-200 pt-2.5"
+                  >
+                    <input
+                      type="text"
+                      required
+                      value={editDocName}
+                      onChange={(e) => setEditDocName(e.target.value)}
+                      placeholder="Doctor name"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={editDocOpd}
+                      onChange={(e) => setEditDocOpd(e.target.value)}
+                      placeholder="OPD name"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        value={editDocTime}
+                        onChange={(e) => setEditDocTime(e.target.value)}
+                        placeholder="Timing"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                      />
+                      <input
+                        type="number"
+                        min={1}
+                        max={60}
+                        value={editDocMins}
+                        onChange={(e) => setEditDocMins(e.target.value)}
+                        placeholder="Avg mins"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingDocId(null)}
+                        className="rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-200/70"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-700"
+                      >
+                        <Check className="h-3.5 w-3.5" /> Save
+                      </button>
+                    </div>
+                  </form>
+                )}
               </div>
             ))}
           </div>

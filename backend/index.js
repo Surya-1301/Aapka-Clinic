@@ -187,6 +187,16 @@ app.post('/api/doctors', requireAuth(['clinic_admin']), async (req, res) => {
   }
 });
 
+app.patch('/api/doctors/:id', requireAuth(['clinic_admin']), async (req, res) => {
+  try {
+    const doc = await store.updateDoctor(req.params.id, req.body || {});
+    await broadcastUpdate();
+    res.json(doc);
+  } catch (err) {
+    res.status(404).json({ error: err.message });
+  }
+});
+
 app.delete('/api/doctors/:id', requireAuth(['clinic_admin']), async (req, res) => {
   try {
     const doctors = await store.removeDoctor(req.params.id);

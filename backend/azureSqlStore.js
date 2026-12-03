@@ -1006,6 +1006,40 @@ export class AzureSqlStore {
     return doc;
   }
 
+  async updateDoctor(doctorId, { name, opdName, timing, avgConsultMins }) {
+    const primaryPool = await this.getPool(this.getPrimaryShardId());
+    const existingRes = await primaryPool
+      .request()
+      .input('id', sql.NVarChar(64), doctorId)
+      .query('SELECT TOP 1 * FROM dbo.doctors WHERE id = @id');
+    const row = existingRes.recordset[0];
+    if (!row) throw new Error('Doctor not found.');
+
+    const updated = {
+      id: row.id,
+      clinicId: row.clinic_id,
+      name: typeof name === 'string' && name.trim() ? name.trim() : row.name,
+      opdName: typeof opdName === 'string' && opdName.trim() ? opdName.trim() : row.opd_name,
+      timing: typeof timing === 'string' && timing.trim() ? timing.trim() : row.timing,
+      avgConsultMins: avgConsultMins !== undefined ? Math.max(1, Number(avgConsultMins) || row.avg_consult_mins) : row.avg_consult_mins,
+      active: Boolean(row.active),
+    };
+
+    await primaryPool
+      .request()
+      .input('id', sql.NVarChar(64), doctorId)
+      .input('name', sql.NVarChar(200), updated.name)
+      .input('opdName', sql.NVarChar(200), updated.opdName)
+      .input('timing', sql.NVarChar(100), updated.timing)
+      .input('avgConsultMins', sql.Int, updated.avgConsultMins)
+      .query(
+        'UPDATE dbo.doctors SET name = @name, opd_name = @opdName, timing = @timing, avg_consult_mins = @avgConsultMins WHERE id = @id'
+      );
+
+    this.invalidateSnapshotCache();
+    return updated;
+  }
+
   async removeDoctor(doctorId) {
     const primaryPool = await this.getPool(this.getPrimaryShardId());
     const countRes = await primaryPool.request().query('SELECT COUNT(*) AS count FROM dbo.doctors');

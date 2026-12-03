@@ -103,6 +103,15 @@ export async function addDoctor(payload) {
   return parseJsonResponse(res, 'Failed to add doctor');
 }
 
+export async function updateDoctor(id, payload) {
+  const res = await fetch(getApiUrl(`/api/doctors/${id}`), {
+    method: 'PATCH',
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(payload),
+  });
+  return parseJsonResponse(res, 'Failed to update doctor');
+}
+
 export async function removeDoctor(id) {
   const res = await fetch(getApiUrl(`/api/doctors/${id}`), {
     method: 'DELETE',

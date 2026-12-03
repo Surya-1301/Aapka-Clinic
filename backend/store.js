@@ -328,6 +328,19 @@ class ClinicStore {
     return doc;
   }
 
+  updateDoctor(doctorId, { name, opdName, timing, avgConsultMins }) {
+    const doc = this.data.doctors.find((d) => d.id === doctorId);
+    if (!doc) throw new Error('Doctor not found.');
+    if (typeof name === 'string' && name.trim()) doc.name = name.trim();
+    if (typeof opdName === 'string' && opdName.trim()) doc.opdName = opdName.trim();
+    if (typeof timing === 'string' && timing.trim()) doc.timing = timing.trim();
+    if (avgConsultMins !== undefined) {
+      doc.avgConsultMins = Math.max(1, Number(avgConsultMins) || doc.avgConsultMins || 5);
+    }
+    this.save();
+    return doc;
+  }
+
   removeDoctor(doctorId) {
     if (this.data.doctors.length <= 1) {
       throw new Error('At least one doctor must remain.');
