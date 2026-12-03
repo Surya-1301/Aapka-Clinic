@@ -6,3 +6,10 @@ data/
 backend/data/
 .worktrees/
 .superpowers/
+.DS_Store
+.env
+.env.*
+!.env.example
+screenshots/
+*Screenshot*.png
+*screenshot*.png

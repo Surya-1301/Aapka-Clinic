@@ -35,7 +35,6 @@ test('maps each staff role to its landing screen and menu', () => {
   );
   assert.equal(getAccessibleScreenId(4, { role: 'clinic_admin' }), 4);
   assert.equal(getAccessibleScreenId(7, { role: 'clinic_admin' }), 7);
-  assert.equal(getScreenIdForRole('malik'), 10);
 });
 
 test('keeps the portal chooser and patient routes public, not staff or TV routes', () => {

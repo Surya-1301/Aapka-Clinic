@@ -15,7 +15,6 @@ import {
   X,
 } from 'lucide-react';
 import { SCREENS, getScreensForRole } from '../navigation.js';
-import { normalizeRole } from '../../../shared/dataNormalization.js';
 
 const SCREEN_ICONS = {
   4: ClipboardList,
@@ -50,7 +49,7 @@ export default function ClinicAppShell({
   const searchBoxRef = useRef(null);
   const screens = getScreensForRole(staffUser.role).filter((screen) => screen.id !== 6);
   const activePage = SCREENS.find((screen) => screen.id === activeScreen);
-  const role = normalizeRole(staffUser.role);
+  const role = staffUser.role;
   const activeNavScreen = activeScreen === 8 && role === 'reception' ? 6 : activeScreen;
 
   const trimmedQuery = searchQuery.trim().toLowerCase();
@@ -96,13 +95,11 @@ export default function ClinicAppShell({
         }`}
       >
         <div className="flex h-[76px] items-center gap-3 border-b border-slate-100 px-5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm shadow-emerald-700/20">
-            <Stethoscope className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-slate-900">{clinicName}</p>
-            <p className="text-xs font-medium text-slate-500">Clinic workspace</p>
-          </div>
+          <img
+            src="/logo.png"
+            alt={clinicName || 'Aapka Clinic'}
+            className="h-10 w-auto max-w-[165px] object-contain"
+          />
           <button
             type="button"
             aria-label="Close navigation"

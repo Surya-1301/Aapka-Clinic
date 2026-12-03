@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sql from 'mssql';
-import { normalizeDay, normalizeRole, normalizeStatus } from '../shared/dataNormalization.js';
 import { hashPassword, verifyPassword } from './auth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -479,9 +478,9 @@ export class AzureSqlStore {
             clinicId: t.clinic_id,
             doctorId: t.doctor_id,
             opdName: t.opd_name,
-            day: normalizeDay(t.day),
+            day: t.day,
             source: t.source,
-            status: normalizeStatus(t.status),
+            status: t.status,
             arrived: Boolean(t.arrived),
             estimatedTime: t.estimated_time,
             createdAt: t.created_at instanceof Date ? t.created_at.toISOString() : t.created_at,
@@ -532,7 +531,7 @@ export class AzureSqlStore {
             name: row.name,
             phone: row.phone,
             email: row.email,
-            role: normalizeRole(row.role),
+            role: row.role,
             doctorId: row.doctor_id || undefined,
             passwordHash: row.password_hash || null,
           }
@@ -550,7 +549,7 @@ export class AzureSqlStore {
           name: row.name,
           phone: row.phone,
           email: row.email,
-          role: normalizeRole(row.role),
+          role: row.role,
           doctorId: row.doctor_id || undefined,
           passwordHash: row.password_hash || null,
         }
@@ -587,7 +586,7 @@ export class AzureSqlStore {
       name: row.name,
       phone: row.phone,
       email: row.email,
-      role: normalizeRole(row.role),
+      role: row.role,
       doctorId: row.doctor_id || undefined,
     }));
   }
@@ -596,7 +595,7 @@ export class AzureSqlStore {
     const cleanName = String(name || '').trim();
     const cleanEmail = String(email || '').trim().toLowerCase();
     const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
-    const normalizedRole = normalizeRole(role);
+    const normalizedRole = role;
     if (!cleanName) throw new Error('Name is required.');
     if (!cleanEmail.includes('@')) throw new Error('Valid email is required.');
     if (cleanPhone.length < 10) throw new Error('Valid 10-digit phone number is required.');
@@ -666,8 +665,8 @@ export class AzureSqlStore {
     const target = allRes.recordset.find((r) => r.id === staffId);
     if (!target) throw new Error('Staff account not found.');
 
-    const adminCount = allRes.recordset.filter((r) => normalizeRole(r.role) === 'clinic_admin').length;
-    if (normalizeRole(target.role) === 'clinic_admin' && adminCount <= 1) {
+    const adminCount = allRes.recordset.filter((r) => r.role === 'clinic_admin').length;
+    if (target.role === 'clinic_admin' && adminCount <= 1) {
       throw new Error('At least one Clinic Admin account must remain.');
     }
 
@@ -686,7 +685,7 @@ export class AzureSqlStore {
     const nextName = typeof name === 'string' && name.trim() ? name.trim() : target.name;
     const nextEmail = typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : target.email;
     const nextPhone = phone !== undefined ? String(phone).replace(/\D/g, '').slice(-10) : target.phone;
-    const nextRole = role !== undefined ? normalizeRole(role) : normalizeRole(target.role);
+    const nextRole = role !== undefined ? role : target.role;
 
     if (!nextEmail.includes('@')) throw new Error('Valid email is required.');
     if (nextPhone.length < 10) throw new Error('Valid 10-digit phone number is required.');
@@ -694,8 +693,8 @@ export class AzureSqlStore {
       throw new Error('Invalid staff role.');
     }
 
-    const adminCount = allRes.recordset.filter((r) => normalizeRole(r.role) === 'clinic_admin').length;
-    if (normalizeRole(target.role) === 'clinic_admin' && nextRole !== 'clinic_admin' && adminCount <= 1) {
+    const adminCount = allRes.recordset.filter((r) => r.role === 'clinic_admin').length;
+    if (target.role === 'clinic_admin' && nextRole !== 'clinic_admin' && adminCount <= 1) {
       throw new Error('At least one Clinic Admin account must remain.');
     }
 
@@ -730,7 +729,7 @@ export class AzureSqlStore {
   }
 
   async bookToken({ name, phone, doctorId, clinicId, day = 'today', source = 'online' }) {
-    const normalizedDay = normalizeDay(day);
+    const normalizedDay = day;
     const snapshot = await this.getSnapshot();
 
     if (source === 'online' && !snapshot.settings.onlineTokenEnabled) {
@@ -852,7 +851,7 @@ export class AzureSqlStore {
 
   async updateTokenStatus(tokenId, { status, arrived }) {
     const { pool, row } = await this.resolveTokenShard(tokenId);
-    const normalizedStatus = normalizeStatus(status);
+    const normalizedStatus = status;
 
     if (normalizedStatus === 'IN_PROGRESS') {
       await Promise.all(
@@ -889,9 +888,9 @@ export class AzureSqlStore {
       clinicId: row.clinic_id,
       doctorId: row.doctor_id,
       opdName: row.opd_name,
-      day: normalizeDay(row.day),
+      day: row.day,
       source: row.source,
-      status: normalizeStatus(nextStatus),
+      status: nextStatus,
       arrived: Boolean(nextArrived),
       estimatedTime: row.estimated_time,
       createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at,

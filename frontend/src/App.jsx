@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { CalendarPlus, CheckCircle2, Clock3, Stethoscope } from 'lucide-react';
+import { CalendarPlus, CheckCircle2, Clock3 } from 'lucide-react';
 import { fetchState, getApiUrl, getAuthToken, setAuthToken } from './api.js';
-import { normalizeDay, normalizeRole, normalizeStatus } from '../../shared/dataNormalization.js';
 import ClinicAppShell from './Admin/ClinicAppShell.jsx';
 import {
   SCREENS,
@@ -52,20 +51,13 @@ export default function App() {
     const initialId = getScreenIdFromPath(window.location.pathname);
     return IS_PATIENT_APP ? getPatientScreenId(initialId) : initialId;
   });
-  const [activeToken, setActiveToken] = useState(() => {
-    const token = readStoredJson('aapka_clinic_active_token');
-    return token
-      ? { ...token, day: normalizeDay(token.day), status: normalizeStatus(token.status) }
-      : token;
-  });
+  const [activeToken, setActiveToken] = useState(() => readStoredJson('aapka_clinic_active_token'));
   const [selectedPatient, setSelectedPatient] = useState(() =>
     readStoredJson('aapka_clinic_selected_patient')
   );
-  const [staffUser, setStaffUser] = useState(() => {
-    if (!getAuthToken()) return null;
-    const user = readStoredJson('aapka_clinic_staff_user');
-    return user ? { ...user, role: normalizeRole(user.role) } : user;
-  });
+  const [staffUser, setStaffUser] = useState(() =>
+    getAuthToken() ? readStoredJson('aapka_clinic_staff_user') : null
+  );
   const [staySignedIn, setStaySignedIn] = useState(() => {
     try {
       return Boolean(localStorage.getItem('aapka_clinic_staff_user'));
@@ -159,29 +151,66 @@ export default function App() {
   }, [toast]);
 
   useEffect(() => {
+    let active = true;
+    let sseOpen = false;
     const slowTimer = setTimeout(() => setSlowLoad(true), 3000);
-    fetchState()
-      .then((data) => {
-        setState(data);
-        setLoadError('');
-      })
-      .catch((err) => {
-        console.error(err);
-        setLoadError(err.message || 'Could not connect to the server.');
-      })
-      .finally(() => clearTimeout(slowTimer));
+
+    function syncState() {
+      return fetchState()
+        .then((data) => {
+          if (!active) return;
+          setState(data);
+          setLoadError('');
+        })
+        .catch((err) => {
+          if (!active) return;
+          console.error(err);
+          setLoadError((prev) => prev || err.message || 'Could not connect to the server.');
+        });
+    }
+
+    syncState().finally(() => clearTimeout(slowTimer));
 
     const es = new EventSource(getApiUrl('/api/stream'));
+    es.onopen = () => {
+      sseOpen = true;
+    };
+    es.onerror = () => {
+      sseOpen = false;
+    };
     es.addEventListener('state', (e) => {
       try {
         setState(JSON.parse(e.data));
         setLoadError('');
+        sseOpen = true;
       } catch {
         // ignore parse errors
       }
     });
+
+    const onWakeSync = () => {
+      if (document.visibilityState === 'visible') {
+        syncState();
+      }
+    };
+    document.addEventListener('visibilitychange', onWakeSync);
+    window.addEventListener('focus', syncState);
+    window.addEventListener('online', syncState);
+
+    // Fallback polling when SSE is disconnected (e.g. mobile network switch)
+    const fallbackPoll = setInterval(() => {
+      if (!sseOpen && document.visibilityState === 'visible') {
+        syncState();
+      }
+    }, 5000);
+
     return () => {
+      active = false;
       clearTimeout(slowTimer);
+      clearInterval(fallbackPoll);
+      document.removeEventListener('visibilitychange', onWakeSync);
+      window.removeEventListener('focus', syncState);
+      window.removeEventListener('online', syncState);
       es.close();
     };
   }, []);
@@ -190,7 +219,11 @@ export default function App() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
         <div className="flex flex-col items-center gap-3 text-center text-sm font-semibold text-slate-600">
-          <Stethoscope className="h-6 w-6 animate-pulse text-emerald-600" />
+          <img
+            src="/logo.png"
+            alt="Aapka Clinic"
+            className="h-14 w-auto animate-pulse object-contain"
+          />
           <span>
             {loadError ||
               (slowLoad ? 'Waking up clinic database, please wait...' : 'Loading Aapka Clinic...')}

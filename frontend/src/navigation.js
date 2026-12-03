@@ -1,5 +1,3 @@
-import { normalizeRole } from '../../shared/dataNormalization.js';
-
 export const SCREENS = [
   { id: 1, path: '/booking', label: 'Token Booking', role: 'PATIENT', color: 'emerald' },
   { id: 2, path: '/confirm', label: 'Booking Confirmation', role: 'PATIENT', color: 'emerald' },
@@ -47,11 +45,11 @@ export function getScreenIdFromPath(pathname) {
 }
 
 export function getScreenIdForRole(role) {
-  return ROLE_HOME_SCREEN_IDS[normalizeRole(role)] ?? 12;
+  return ROLE_HOME_SCREEN_IDS[role] ?? 12;
 }
 
 export function getScreensForRole(role) {
-  const normalizedRole = String(normalizeRole(role)).toUpperCase();
+  const normalizedRole = String(role || '').toUpperCase();
   if (normalizedRole === 'CLINIC_ADMIN') {
     return SCREENS.filter((screen) =>
       ['RECEPTION', 'DOCTOR', 'CLINIC_ADMIN'].includes(screen.role) || screen.id === 9
@@ -71,7 +69,7 @@ export function getAccessibleScreenId(screenId, staffUser) {
   if (screenId === 12 || isPublicScreen(screenId)) return screenId;
   if (!staffUser?.role) return 12;
 
-  const role = normalizeRole(staffUser.role);
+  const role = staffUser.role;
   const allowedScreens = getScreensForRole(role);
   if (allowedScreens.some((screen) => screen.id === screenId)) return screenId;
   if (screenId === 8 && (role === 'reception' || role === 'clinic_admin')) return screenId;

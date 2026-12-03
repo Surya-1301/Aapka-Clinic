@@ -76,7 +76,7 @@ Aapka Clinic is built for speed on both clinic desktops and patient phones:
 
 **Live SSE synchronization.** The Express backend (`backend/index.js`) maintains a `/api/stream` Server-Sent Events endpoint. Whenever a token is booked, updated, advanced by a doctor, or clinic settings change, the server broadcasts the updated state snapshot to all connected clients.
 
-**Sharded Azure SQL persistence.** When `AZURE_SQL_SHARD_0_CONNECTION_STRING` .. `AZURE_SQL_SHARD_9_CONNECTION_STRING` (or `AZURE_SQL_SHARD_<N>_*` credentials) are configured, the backend opens a separate `mssql.ConnectionPool` per database shard (`backend/azureSqlStore.js`), keeps schemas in sync from `backend/schema.sql`, routes reads/writes via a persistent `dbo.shard_directory` on `shard-0`, and caches snapshots/storage metrics to stay within Azure's free compute limits. Without Azure SQL credentials, it falls back to local JSON persistence (`backend/data/clinic.json`).
+**Local JSON persistence.** State is stored in `backend/data/clinic.json` (auto-created on first run) via `ClinicStore` (`backend/store.js`) when Azure SQL is not configured.
 
 ---
 
@@ -107,7 +107,6 @@ aapka-clinic/
 │  │  └─ clinic.json              # Local JSON fallback (auto-created when Azure SQL is not set)
 │  ├─ azureSqlStore.js            # Azure SQL Database store (mssql)
 │  ├─ schema.sql                  # Azure SQL table definitions
-│  ├─ dataNormalization.test.js   # Shared normalization tests
 │  ├─ dev.js                      # Runs Express API (3001) + Vite dev server (3000)
 │  ├─ index.js                    # Express REST API, SSE stream & static frontend server
 │  └─ store.js                    # Store selector (Azure SQL or local JSON)
@@ -132,8 +131,6 @@ aapka-clinic/
 │     ├─ index.css                # Tailwind & TV glow styles
 │     ├─ main.jsx                 # React mount point
 │     └─ *.test.js                # Frontend unit tests
-├─ shared/
-│  └─ dataNormalization.js        # Canonical day, status & role normalization
 ├─ package.json
 └─ README.md
 ```

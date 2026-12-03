@@ -913,14 +913,12 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-white px-5 py-6 sm:mx-auto sm:min-h-0 sm:max-w-md sm:rounded-3xl sm:border sm:border-slate-200 sm:p-8 sm:shadow-sm">
-      <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-800 text-white shadow-sm">
-          <Stethoscope className="h-5 w-5" />
-        </div>
-        <div>
-          <p className="text-sm font-bold tracking-tight text-slate-900">Aapka Clinic</p>
-          <p className="text-xs text-slate-500">Clinic workspace</p>
-        </div>
+      <div className="flex items-center">
+        <img
+          src="/logo.png"
+          alt="Aapka Clinic"
+          className="h-11 w-auto object-contain"
+        />
       </div>
 
       <div className="mt-8">

@@ -8,12 +8,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   root: __dirname,
+  envDir: path.resolve(__dirname, '..'),
   plugins: [react(), tailwindcss()],
   server: {
     port: 3000,
-    fs: {
-      allow: [__dirname, path.resolve(__dirname, '../shared')],
-    },
     proxy: {
       '/api': {
         target: `http://localhost:${process.env.API_PORT || 3001}`,

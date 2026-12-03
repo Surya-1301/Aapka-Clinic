@@ -42,19 +42,24 @@ app.use(express.json());
 // SSE clients
 const sseClients = new Set();
 
-async function broadcastUpdate(event = 'state') {
-  const payload = JSON.stringify(await store.getSnapshot());
+async function broadcastUpdate(event = 'state', customPayload = null) {
+  const payload = JSON.stringify(customPayload ?? (await store.getSnapshot()));
   for (const res of sseClients) {
-    res.write(`event: ${event}\n`);
-    res.write(`data: ${payload}\n\n`);
+    try {
+      res.write(`event: ${event}\n`);
+      res.write(`data: ${payload}\n\n`);
+    } catch {
+      sseClients.delete(res);
+    }
   }
 }
 
 // SSE live stream
 app.get('/api/stream', async (req, res) => {
   res.setHeader('Content-Type', 'text/event-stream');
-  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders?.();
 
   try {
@@ -66,7 +71,17 @@ app.get('/api/stream', async (req, res) => {
   }
 
   sseClients.add(res);
+  const heartbeat = setInterval(() => {
+    try {
+      res.write(': keepalive\n\n');
+    } catch {
+      clearInterval(heartbeat);
+      sseClients.delete(res);
+    }
+  }, 25000);
+
   req.on('close', () => {
+    clearInterval(heartbeat);
     sseClients.delete(res);
   });
 });

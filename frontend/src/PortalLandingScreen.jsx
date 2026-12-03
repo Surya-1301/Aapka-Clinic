@@ -4,14 +4,12 @@ export default function PortalLandingScreen({ onNavigate }) {
   return (
     <section className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 py-6 sm:min-h-0 sm:px-0 sm:py-0">
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-800 text-white shadow-sm">
-            <Stethoscope className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-base font-bold tracking-tight text-slate-900">Aapka Clinic</p>
-            <p className="text-xs text-slate-500">Care and clinic services</p>
-          </div>
+        <div className="flex items-center">
+          <img
+            src="/logo.png"
+            alt="Aapka Clinic"
+            className="h-11 w-auto object-contain sm:h-12"
+          />
         </div>
       </header>
 

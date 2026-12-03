@@ -1,12 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  normalizeClinicData,
-  normalizeDay,
-  normalizeRole,
-  normalizeStatus,
-} from '../shared/dataNormalization.js';
 import { AzureSqlStore, isAzureSqlConfigured } from './azureSqlStore.js';
 import { hashPassword, verifyPassword } from './auth.js';
 
@@ -122,9 +116,7 @@ class ClinicStore {
       parsed = null;
     }
     if (parsed) {
-      const normalized = normalizeClinicData(parsed);
-      if (normalized !== parsed) this.save(normalized);
-      return normalized;
+      return parsed;
     }
     const initial = createInitialData();
     this.save(initial);
@@ -185,7 +177,6 @@ class ClinicStore {
   }
 
   bookToken({ name, phone, doctorId, clinicId, day = 'today', source = 'online' }) {
-    day = normalizeDay(day);
     if (source === 'online' && !this.data.settings.onlineTokenEnabled) {
       throw new Error('Online token booking is currently closed. Please contact the clinic reception.');
     }
@@ -229,16 +220,15 @@ class ClinicStore {
   updateTokenStatus(tokenId, { status, arrived }) {
     const token = this.data.tokens.find((t) => t.id === tokenId);
     if (!token) throw new Error('Token not found.');
-    const normalizedStatus = normalizeStatus(status);
-    if (normalizedStatus) {
-      if (normalizedStatus === 'IN_PROGRESS') {
+    if (status) {
+      if (status === 'IN_PROGRESS') {
         this.data.tokens.forEach((t) => {
           if (t.day === token.day && t.doctorId === token.doctorId && t.status === 'IN_PROGRESS' && t.id !== token.id) {
             t.status = 'COMPLETED';
           }
         });
       }
-      token.status = normalizedStatus;
+      token.status = status;
     }
     if (typeof arrived === 'boolean') {
       token.arrived = arrived;
@@ -384,7 +374,7 @@ class ClinicStore {
     const cleanName = String(name || '').trim();
     const cleanEmail = String(email || '').trim().toLowerCase();
     const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
-    const normalizedRole = normalizeRole(role);
+    const normalizedRole = role;
     if (!cleanName) throw new Error('Name is required.');
     if (!cleanEmail.includes('@')) throw new Error('Valid email is required.');
     if (cleanPhone.length < 10) throw new Error('Valid 10-digit phone number is required.');
@@ -445,7 +435,7 @@ class ClinicStore {
     const nextName = typeof name === 'string' && name.trim() ? name.trim() : target.name;
     const nextEmail = typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : target.email;
     const nextPhone = phone !== undefined ? String(phone).replace(/\D/g, '').slice(-10) : target.phone;
-    const nextRole = role !== undefined ? normalizeRole(role) : normalizeRole(target.role);
+    const nextRole = role !== undefined ? role : target.role;
 
     if (!nextEmail.includes('@')) throw new Error('Valid email is required.');
     if (nextPhone.length < 10) throw new Error('Valid 10-digit phone number is required.');
@@ -453,8 +443,8 @@ class ClinicStore {
       throw new Error('Invalid staff role.');
     }
 
-    const adminCount = this.data.staff.filter((s) => normalizeRole(s.role) === 'clinic_admin').length;
-    if (normalizeRole(target.role) === 'clinic_admin' && nextRole !== 'clinic_admin' && adminCount <= 1) {
+    const adminCount = this.data.staff.filter((s) => s.role === 'clinic_admin').length;
+    if (target.role === 'clinic_admin' && nextRole !== 'clinic_admin' && adminCount <= 1) {
       throw new Error('At least one Clinic Admin account must remain.');
     }
 
