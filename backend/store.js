@@ -1,7 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { normalizeClinicData, normalizeDay, normalizeStatus } from '../shared/dataNormalization.js';
+import {
+  normalizeClinicData,
+  normalizeDay,
+  normalizeRole,
+  normalizeStatus,
+} from '../shared/dataNormalization.js';
 import { AzureSqlStore, isAzureSqlConfigured } from './azureSqlStore.js';
 import { hashPassword, verifyPassword } from './auth.js';
 
