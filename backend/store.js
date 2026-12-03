@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizeClinicData, normalizeDay, normalizeStatus } from '../shared/dataNormalization.js';
+import { AzureSqlStore, isAzureSqlConfigured } from './azureSqlStore.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, 'data');
@@ -325,6 +326,26 @@ class ClinicStore {
     this.save();
     return this.data.doctors;
   }
+
+  findStaffByIdentifier({ email, phone }) {
+    if (email) {
+      const cleanEmail = email.trim().toLowerCase();
+      return this.data.staff.find((s) => s.email?.toLowerCase() === cleanEmail) || null;
+    }
+    return this.data.staff.find((s) => s.phone === phone) || null;
+  }
+
+  getStorageMetrics() {
+    return [
+      {
+        shardId: 'local-json',
+        usedMb: 0,
+        maxMb: 32768,
+        usedPercent: 0,
+        status: 'healthy',
+      },
+    ];
+  }
 }
 
-export const store = new ClinicStore();
+export const store = isAzureSqlConfigured() ? new AzureSqlStore() : new ClinicStore();

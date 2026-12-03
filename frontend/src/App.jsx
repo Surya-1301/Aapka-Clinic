@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Stethoscope, CheckCircle2 } from 'lucide-react';
-import { fetchState } from './api.js';
+import { fetchState, getApiUrl } from './api.js';
 import { normalizeDay, normalizeRole, normalizeStatus } from '../../shared/dataNormalization.js';
 import ClinicAppShell from './Admin/ClinicAppShell.jsx';
 import {
@@ -147,7 +147,7 @@ export default function App() {
         setLoadError(err.message || 'Could not connect to the server.');
       });
 
-    const es = new EventSource('/api/stream');
+    const es = new EventSource(getApiUrl('/api/stream'));
     es.addEventListener('state', (e) => {
       try {
         setState(JSON.parse(e.data));

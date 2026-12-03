@@ -76,7 +76,7 @@ Aapka Clinic is built for speed on both clinic desktops and patient phones:
 
 **Live SSE synchronization.** The Express backend (`backend/index.js`) maintains a `/api/stream` Server-Sent Events endpoint. Whenever a token is booked, updated, advanced by a doctor, or clinic settings change, the server broadcasts the updated state snapshot to all connected clients.
 
-**Local JSON persistence & normalization.** State is stored in `backend/data/clinic.json` (auto-created on first run) via `ClinicStore` (`backend/store.js`), with canonical day, status, and role normalization in `shared/dataNormalization.js`.
+**Sharded Azure SQL persistence.** When `AZURE_SQL_SHARD_0_CONNECTION_STRING` .. `AZURE_SQL_SHARD_9_CONNECTION_STRING` (or `AZURE_SQL_SHARD_<N>_*` credentials) are configured, the backend opens a separate `mssql.ConnectionPool` per database shard (`backend/azureSqlStore.js`), keeps schemas in sync from `backend/schema.sql`, routes reads/writes via a persistent `dbo.shard_directory` on `shard-0`, and caches snapshots/storage metrics to stay within Azure's free compute limits. Without Azure SQL credentials, it falls back to local JSON persistence (`backend/data/clinic.json`).
 
 ---
 
@@ -91,6 +91,7 @@ Aapka Clinic is built for speed on both clinic desktops and patient phones:
 ### Backend (`backend/`)
 
 - **Node.js** + **Express 5** — REST API & static asset serving
+- **Azure SQL Database** (`mssql`) — Production SQL persistence (with local JSON fallback)
 - **CORS** — Cross-origin support
 - **Server-Sent Events (SSE)** — Real-time state streaming
 - **Node.js Test Runner** (`node --test`) — Unit & integration tests
@@ -103,12 +104,16 @@ Aapka Clinic is built for speed on both clinic desktops and patient phones:
 aapka-clinic/
 ├─ backend/
 │  ├─ data/
-│  │  └─ clinic.json              # Persisted clinic state (auto-created on startup)
+│  │  └─ clinic.json              # Local JSON fallback (auto-created when Azure SQL is not set)
+│  ├─ azureSqlStore.js            # Azure SQL Database store (mssql)
+│  ├─ schema.sql                  # Azure SQL table definitions
 │  ├─ dataNormalization.test.js   # Shared normalization tests
 │  ├─ dev.js                      # Runs Express API (3001) + Vite dev server (3000)
 │  ├─ index.js                    # Express REST API, SSE stream & static frontend server
-│  └─ store.js                    # JSON-backed clinic store & queue logic
+│  └─ store.js                    # Store selector (Azure SQL or local JSON)
 ├─ frontend/
+│  ├─ public/
+│  │  └─ _redirects               # Cloudflare Pages SPA fallback routing
 │  ├─ index.html                  # App entry HTML
 │  ├─ vite.config.js              # Vite + React + Tailwind config & /api proxy
 │  └─ src/
@@ -154,7 +159,18 @@ cd Aapka-Clinic
 npm install
 ```
 
-### 3. Run in development
+### 3. Configure environment (Sharded Azure SQL + Cloudflare Pages)
+
+Copy `.env.example` and add your Azure SQL shard credentials on the **backend** only (never expose `AZURE_SQL_*` variables to Cloudflare Pages):
+
+```env
+AZURE_SQL_SHARD_0_CONNECTION_STRING=Server=tcp:<server-0>.database.windows.net,1433;Initial Catalog=aapka-clinic;User ID=<user>;Password=<password>;Encrypt=True;TrustServerCertificate=False;
+AZURE_SQL_SHARD_1_CONNECTION_STRING=Server=tcp:<server-1>.database.windows.net,1433;Initial Catalog=aapka-clinic-shard-1;User ID=<user>;Password=<password>;Encrypt=True;TrustServerCertificate=False;
+```
+
+You can expand up to `AZURE_SQL_SHARD_9_CONNECTION_STRING` (10 × 32 GB = 320 GB). Leave `AZURE_SQL_*` unset to use local JSON storage during development.
+
+### 4. Run in development
 
 Start both the Express backend (`3001`) and Vite dev server (`3000`, proxying `/api` to `3001`):
 
@@ -164,7 +180,7 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-### 4. Production build & run
+### 5. Production build & run
 
 Build the frontend into `frontend/dist/` and serve it from Express:
 
@@ -174,6 +190,13 @@ npm start
 ```
 
 By default, `npm start` serves on `PORT=3000` (override with `PORT=<port> npm start`).
+
+### Deploying Frontend to Cloudflare Pages
+
+- **Build command:** `npm run build`
+- **Build output directory:** `frontend/dist`
+- **Environment variable:** `VITE_API_BASE_URL` set to your deployed Express + Azure SQL backend URL
+- SPA routes are handled by `frontend/public/_redirects` (`/* /index.html 200`).
 
 ### Other Scripts
 
@@ -208,6 +231,7 @@ By default, `npm start` serves on `PORT=3000` (override with `PORT=<port> npm st
 |---|---|---|
 | `GET` | `/api/stream` | SSE stream pushing live clinic state snapshots |
 | `GET` | `/api/state` | Fetch current clinic state snapshot |
+| `GET` | `/api/storage` | Monitor per-shard database storage utilization (MB, %, status) |
 | `POST` | `/api/tokens` | Book an online or walk-in token (`name`, `phone`, `clinicId`, `doctorId`, `day`, `source`) |
 | `PATCH` | `/api/tokens/:id` | Update token `status` or `arrived` flag |
 | `POST` | `/api/doctor/next` | Advance or skip current patient (`doctorId`, `action`: `'next'` \| `'skip'`) |
