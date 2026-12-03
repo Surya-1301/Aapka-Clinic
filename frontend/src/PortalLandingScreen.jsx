@@ -1,4 +1,4 @@
-import { ArrowRight, HeartPulse, MonitorPlay, Stethoscope } from 'lucide-react';
+import { ArrowRight, HeartPulse, Stethoscope } from 'lucide-react';
 
 export default function PortalLandingScreen({ onNavigate }) {
   return (
@@ -13,14 +13,6 @@ export default function PortalLandingScreen({ onNavigate }) {
             <p className="text-xs text-slate-500">Care and clinic services</p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => onNavigate(9)}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-900 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 sm:px-4"
-        >
-          <MonitorPlay className="h-4 w-4 text-slate-500" />
-          <span>TV display</span>
-        </button>
       </header>
 
       <div className="mt-12 max-w-3xl">

@@ -16,7 +16,12 @@ export const SCREENS = [
   { id: 13, path: '/', label: 'Choose Portal', role: 'PUBLIC', color: 'emerald' },
 ];
 
-export const PUBLIC_SCREEN_IDS = [1, 2, 3, 9, 13];
+export const PUBLIC_SCREEN_IDS = [1, 2, 3, 13];
+export const PATIENT_SCREEN_IDS = [1, 2, 3];
+
+export function getPatientScreenId(screenId) {
+  return PATIENT_SCREEN_IDS.includes(screenId) ? screenId : 1;
+}
 
 const ROLE_HOME_SCREEN_IDS = {
   reception: 4,
@@ -49,8 +54,11 @@ export function getScreensForRole(role) {
   const normalizedRole = String(normalizeRole(role)).toUpperCase();
   if (normalizedRole === 'CLINIC_ADMIN') {
     return SCREENS.filter((screen) =>
-      ['RECEPTION', 'DOCTOR', 'CLINIC_ADMIN'].includes(screen.role)
+      ['RECEPTION', 'DOCTOR', 'CLINIC_ADMIN'].includes(screen.role) || screen.id === 9
     );
+  }
+  if (['RECEPTION', 'DOCTOR'].includes(normalizedRole)) {
+    return SCREENS.filter((screen) => screen.role === normalizedRole || screen.id === 9);
   }
   return SCREENS.filter((screen) => screen.role === normalizedRole);
 }

@@ -23,7 +23,7 @@ test('renders clear patient, clinic team, and waiting room actions', async (t) =
   assert.match(markup, /Your clinic visit, made simpler\./);
   assert.match(markup, /Continue as patient/);
   assert.match(markup, /Staff sign in/);
-  assert.match(markup, /TV display/);
+  assert.doesNotMatch(markup, /TV display/);
   assert.doesNotMatch(markup, /Waiting-room display/);
 
   const patientButton = markup.match(/<button[^>]*>Continue as patient/);

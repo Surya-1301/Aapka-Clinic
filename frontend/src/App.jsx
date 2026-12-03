@@ -1,15 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { Stethoscope, CheckCircle2 } from 'lucide-react';
+import { CalendarPlus, CheckCircle2, Clock3, Stethoscope } from 'lucide-react';
 import { fetchState, getApiUrl, getAuthToken, setAuthToken } from './api.js';
 import { normalizeDay, normalizeRole, normalizeStatus } from '../../shared/dataNormalization.js';
 import ClinicAppShell from './Admin/ClinicAppShell.jsx';
 import {
   SCREENS,
   getAccessibleScreenId,
+  getPatientScreenId,
   getScreenIdForRole,
   getScreenIdFromPath,
   isPublicScreen,
 } from './navigation.js';
+
+const IS_PATIENT_APP = import.meta.env.VITE_APP_MODE === 'patient';
 import {
   TokenBookingScreen,
   TokenConfirmScreen,
@@ -44,9 +47,11 @@ function readStoredJson(key) {
 export default function App() {
   const [state, setState] = useState(null);
   const [loadError, setLoadError] = useState('');
-  const [activeScreen, setActiveScreenState] = useState(() =>
-    getScreenIdFromPath(window.location.pathname)
-  );
+  const [slowLoad, setSlowLoad] = useState(false);
+  const [activeScreen, setActiveScreenState] = useState(() => {
+    const initialId = getScreenIdFromPath(window.location.pathname);
+    return IS_PATIENT_APP ? getPatientScreenId(initialId) : initialId;
+  });
   const [activeToken, setActiveToken] = useState(() => {
     const token = readStoredJson('aapka_clinic_active_token');
     return token
@@ -71,25 +76,29 @@ export default function App() {
   const [toast, setToast] = useState('');
 
   function setActiveScreen(id) {
-    const meta = SCREENS.find((screen) => screen.id === id);
+    const targetId = IS_PATIENT_APP ? getPatientScreenId(id) : id;
+    const meta = SCREENS.find((screen) => screen.id === targetId);
     if (!meta) return;
 
-    setActiveScreenState(id);
+    setActiveScreenState(targetId);
     if (window.location.pathname + window.location.search !== meta.path) {
-      window.history.pushState({ screenId: id }, '', meta.path);
+      window.history.pushState({ screenId: targetId }, '', meta.path);
     }
   }
 
   useEffect(() => {
     const onPopState = () => {
-      setActiveScreenState(getScreenIdFromPath(window.location.pathname));
+      const nextId = getScreenIdFromPath(window.location.pathname);
+      setActiveScreenState(IS_PATIENT_APP ? getPatientScreenId(nextId) : nextId);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   useEffect(() => {
-    const accessibleScreen = getAccessibleScreenId(activeScreen, staffUser);
+    const accessibleScreen = IS_PATIENT_APP
+      ? getPatientScreenId(activeScreen)
+      : getAccessibleScreenId(activeScreen, staffUser);
     if (accessibleScreen === activeScreen) return;
 
     const meta = SCREENS.find((screen) => screen.id === accessibleScreen);
@@ -150,6 +159,7 @@ export default function App() {
   }, [toast]);
 
   useEffect(() => {
+    const slowTimer = setTimeout(() => setSlowLoad(true), 3000);
     fetchState()
       .then((data) => {
         setState(data);
@@ -158,7 +168,8 @@ export default function App() {
       .catch((err) => {
         console.error(err);
         setLoadError(err.message || 'Could not connect to the server.');
-      });
+      })
+      .finally(() => clearTimeout(slowTimer));
 
     const es = new EventSource(getApiUrl('/api/stream'));
     es.addEventListener('state', (e) => {
@@ -169,7 +180,10 @@ export default function App() {
         // ignore parse errors
       }
     });
-    return () => es.close();
+    return () => {
+      clearTimeout(slowTimer);
+      es.close();
+    };
   }, []);
 
   if (!state) {
@@ -177,7 +191,10 @@ export default function App() {
       <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
         <div className="flex flex-col items-center gap-3 text-center text-sm font-semibold text-slate-600">
           <Stethoscope className="h-6 w-6 animate-pulse text-emerald-600" />
-          <span>{loadError || 'Loading Aapka Clinic...'}</span>
+          <span>
+            {loadError ||
+              (slowLoad ? 'Waking up clinic database, please wait...' : 'Loading Aapka Clinic...')}
+          </span>
           {loadError && (
             <button
               type="button"
@@ -192,8 +209,10 @@ export default function App() {
     );
   }
 
-  const currentScreenId = getAccessibleScreenId(activeScreen, staffUser);
-  const isStaffPage = currentScreenId !== 12 && !isPublicScreen(currentScreenId);
+  const currentScreenId = IS_PATIENT_APP
+    ? getPatientScreenId(activeScreen)
+    : getAccessibleScreenId(activeScreen, staffUser);
+  const isStaffPage = !IS_PATIENT_APP && currentScreenId !== 12 && !isPublicScreen(currentScreenId);
   const screenContent = (
     <>
       {currentScreenId === 13 && <PortalLandingScreen onNavigate={setActiveScreen} />}
@@ -297,11 +316,40 @@ export default function App() {
       ) : (
         <main
           className={`min-h-screen bg-gradient-to-br from-slate-100 via-slate-50 to-emerald-50/40 p-0 sm:px-4 sm:py-8 ${
+            IS_PATIENT_APP ? 'pb-16 sm:pb-8' : ''
+          } ${
             currentScreenId === 12 ? 'sm:flex sm:items-center sm:justify-center' : ''
           }`}
         >
           {screenContent}
         </main>
+      )}
+      {IS_PATIENT_APP && (
+        <nav
+          aria-label="Patient navigation"
+          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-slate-200 bg-white/95 backdrop-blur-md"
+        >
+          {[
+            { id: 1, label: 'Book Token', Icon: CalendarPlus },
+            { id: 2, label: 'Confirm', Icon: CheckCircle2 },
+            { id: 3, label: 'Live Queue', Icon: Clock3 },
+          ].map(({ id, label, Icon }) => {
+            const active = currentScreenId === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveScreen(id)}
+                className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold transition ${
+                  active ? 'text-emerald-700' : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </nav>
       )}
       {toast && (
         <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-xs font-semibold text-white shadow-xl">

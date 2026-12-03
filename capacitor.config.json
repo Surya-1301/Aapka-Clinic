@@ -1,0 +1,8 @@
+{
+  "appId": "com.aapkaclinic.patient",
+  "appName": "Aapka Clinic",
+  "webDir": "frontend/dist-patient",
+  "server": {
+    "androidScheme": "https"
+  }
+}

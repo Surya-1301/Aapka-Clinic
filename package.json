@@ -7,6 +7,8 @@
     "server": "node backend/index.js",
     "dev": "node backend/dev.js",
     "build": "vite build --config frontend/vite.config.js",
+    "build:patient": "VITE_APP_MODE=patient VITE_API_BASE_URL=https://api.aapkaclinic.dpdns.org vite build --config frontend/vite.config.js --outDir dist-patient",
+    "cap:sync": "npm run build:patient && npx cap sync android",
     "test": "node --test",
     "start": "node backend/index.js"
   },
@@ -15,6 +17,8 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
     "cors": "^2.8.6",
     "express": "^5.3.0",
     "lucide-react": "^1.86.0",
@@ -23,6 +27,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.3.1",
     "tailwindcss": "^4.3.5",

@@ -6,6 +6,7 @@ import {
   History,
   LogOut,
   Menu,
+  MonitorPlay,
   Search,
   Settings,
   Stethoscope,
@@ -22,6 +23,7 @@ const SCREEN_ICONS = {
   6: Search,
   7: Stethoscope,
   8: History,
+  9: MonitorPlay,
   10: BarChart3,
   11: Settings,
 };
