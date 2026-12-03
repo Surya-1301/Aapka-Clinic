@@ -9,12 +9,11 @@ try {
   displayText = {};
 }
 
-test('formats stored day and token status values in English', () => {
-  assert.equal(displayText.getDayLabel?.('aaj'), 'Today');
-  assert.equal(displayText.getDayLabel?.('kal'), 'Tomorrow');
-  assert.equal(displayText.getDayLabel?.('Mangal'), 'Tue');
-  assert.equal(displayText.getStatusLabel?.('CHAL RAHA'), 'In Progress');
-  assert.equal(displayText.getStatusLabel?.('AAYA NAHI'), 'Skipped');
+test('formats English day and token status values', () => {
+  assert.equal(displayText.getDayLabel?.('today'), 'Today');
+  assert.equal(displayText.getDayLabel?.('tomorrow'), 'Tomorrow');
+  assert.equal(displayText.getStatusLabel?.('IN_PROGRESS'), 'In Progress');
+  assert.equal(displayText.getStatusLabel?.('NO_SHOW'), 'Skipped');
   assert.equal(displayText.getStatusLabel?.('CANCELLED'), 'Cancelled');
 });
 

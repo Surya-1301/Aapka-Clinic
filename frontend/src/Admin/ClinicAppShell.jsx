@@ -1,18 +1,20 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   BarChart3,
+  ChevronRight,
   ClipboardList,
   History,
   LogOut,
   Menu,
-  RotateCcw,
   Search,
   Settings,
   Stethoscope,
+  User,
   UserPlus,
   X,
 } from 'lucide-react';
 import { SCREENS, getScreensForRole } from '../navigation.js';
+import { normalizeRole } from '../../../shared/dataNormalization.js';
 
 const SCREEN_ICONS = {
   4: ClipboardList,
@@ -27,23 +29,48 @@ const SCREEN_ICONS = {
 const ROLE_LABELS = {
   reception: 'Reception',
   doctor: 'Doctor',
-  malik: 'Clinic owner',
+  clinic_admin: 'Clinic owner',
 };
 
 export default function ClinicAppShell({
   clinicName,
   staffUser,
   activeScreen,
-  sseConnected,
+  patients = [],
+  onSelectPatient,
   onNavigate,
   onLogout,
-  onResetDemo,
   children,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const screens = getScreensForRole(staffUser.role);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchBoxRef = useRef(null);
+  const screens = getScreensForRole(staffUser.role).filter((screen) => screen.id !== 6);
   const activePage = SCREENS.find((screen) => screen.id === activeScreen);
-  const activeNavScreen = activeScreen === 8 && staffUser.role === 'reception' ? 6 : activeScreen;
+  const role = normalizeRole(staffUser.role);
+  const activeNavScreen = activeScreen === 8 && role === 'reception' ? 6 : activeScreen;
+
+  const trimmedQuery = searchQuery.trim().toLowerCase();
+  const matchingPatients = trimmedQuery
+    ? patients
+        .filter(
+          (p) =>
+            p.name.toLowerCase().includes(trimmedQuery) ||
+            String(p.phone || '').includes(trimmedQuery)
+        )
+        .slice(0, 6)
+    : [];
+
+  useEffect(() => {
+    function handleOutsideClick(e) {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target)) {
+        setSearchOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
 
   function navigateTo(screenId) {
     setMenuOpen(false);
@@ -86,9 +113,9 @@ export default function ClinicAppShell({
 
         <div className="px-4 pt-6">
           <p className="px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-            {ROLE_LABELS[staffUser.role] || 'Clinic staff'}
+            {ROLE_LABELS[role] || 'Clinic staff'}
           </p>
-          <nav aria-label={`${ROLE_LABELS[staffUser.role] || 'Staff'} navigation`} className="mt-2 space-y-1">
+          <nav aria-label={`${ROLE_LABELS[role] || 'Staff'} navigation`} className="mt-2 space-y-1">
             {screens.map((screen) => {
               const Icon = SCREEN_ICONS[screen.id] || ClipboardList;
               const isActive = screen.id === activeNavScreen;
@@ -124,7 +151,7 @@ export default function ClinicAppShell({
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-bold text-slate-800">{staffUser.name}</p>
               <p className="text-[11px] font-medium capitalize text-slate-500">
-                {ROLE_LABELS[staffUser.role] || staffUser.role}
+                {ROLE_LABELS[role] || role}
               </p>
             </div>
             <button
@@ -140,7 +167,7 @@ export default function ClinicAppShell({
         </div>
       </aside>
 
-      <div className="min-h-screen lg:pl-64">
+      <div className="flex min-h-screen flex-col lg:pl-64">
         <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
@@ -157,38 +184,88 @@ export default function ClinicAppShell({
                 {activePage?.label || clinicName}
               </h1>
               <p className="hidden text-xs text-slate-500 sm:block">
-                {clinicName} · {ROLE_LABELS[staffUser.role] || 'Clinic staff'}
+                {clinicName} · {ROLE_LABELS[role] || 'Clinic staff'}
               </p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={onResetDemo}
-              title="Reset demo data"
-              aria-label="Reset demo data"
-              className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Reset demo</span>
-            </button>
-            <div
-              title={sseConnected ? 'Real-time sync active' : 'Reconnecting...'}
-              className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ${
-                sseConnected ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
-              }`}
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  sseConnected ? 'animate-pulse bg-emerald-500' : 'bg-amber-500'
-                }`}
+
+          <div ref={searchBoxRef} className="relative shrink-0">
+            <div className="flex w-44 items-center rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/20 sm:w-64 md:w-72">
+              <Search className="mr-2 h-4 w-4 shrink-0 text-slate-400" />
+              <input
+                type="search"
+                aria-label="Search patients"
+                value={searchQuery}
+                onFocus={() => setSearchOpen(true)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setSearchOpen(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setSearchOpen(false);
+                }}
+                placeholder="Search patients..."
+                className="w-full bg-transparent text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none sm:text-sm"
               />
-              <span className="hidden sm:inline">{sseConnected ? 'Live' : 'Syncing'}</span>
+              {searchQuery && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSearchOpen(false);
+                  }}
+                  className="ml-1 rounded p-0.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
+
+            {searchOpen && trimmedQuery && (
+              <div className="absolute right-0 top-full z-30 mt-2 w-72 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl sm:w-80">
+                {matchingPatients.length === 0 ? (
+                  <p className="px-4 py-4 text-center text-xs font-medium text-slate-500">
+                    No patients found.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-slate-100">
+                    {matchingPatients.map((patient) => (
+                      <button
+                        key={patient.id}
+                        type="button"
+                        onClick={() => {
+                          onSelectPatient?.(patient);
+                          setSearchQuery('');
+                          setSearchOpen(false);
+                        }}
+                        className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left transition hover:bg-emerald-50/60"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+                            <User className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-bold text-slate-900">
+                              {patient.name}
+                            </p>
+                            <p className="truncate text-[11px] text-slate-500">
+                              +91 {patient.phone} · {patient.visits?.length || 0}{' '}
+                              {(patient.visits?.length || 0) === 1 ? 'visit' : 'visits'}
+                            </p>
+                          </div>
+                        </div>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-emerald-600" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col p-0 sm:px-6 sm:py-8 lg:px-8">
           {children}
         </main>
       </div>

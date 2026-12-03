@@ -7,6 +7,8 @@ import {
   LogOut,
   ShieldCheck,
   Check,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { updateSettings, addDoctor, removeDoctor, staffLogin } from '../api.js';
 import { getDayLabel, getStatusLabel } from '../displayText.js';
@@ -14,16 +16,16 @@ import { getDayLabel, getStatusLabel } from '../displayText.js';
 const STAFF_ROLE_LABELS = {
   reception: 'Reception',
   doctor: 'Doctor',
-  malik: 'Clinic Admin',
+  clinic_admin: 'Clinic Admin',
 };
 
-export function RozKiReportScreen({ state, onNotify }) {
-  const aajTokens = state.tokens.filter((t) => t.day === 'aaj' && t.status !== 'CANCELLED');
-  const noShowCount = aajTokens.filter((t) => t.status === 'AAYA NAHI').length;
-  const completedCount = aajTokens.filter((t) => t.status === 'COMPLETED').length;
-  const waitingCount = aajTokens.filter((t) => t.status === 'WAITING').length;
-  const onlineCount = aajTokens.filter((t) => t.source === 'online').length;
-  const walkinCount = aajTokens.filter((t) => t.source === 'walk-in').length;
+export function DailyReportScreen({ state, onNotify }) {
+  const todayTokens = state.tokens.filter((t) => t.day === 'today' && t.status !== 'CANCELLED');
+  const noShowCount = todayTokens.filter((t) => t.status === 'NO_SHOW').length;
+  const completedCount = todayTokens.filter((t) => t.status === 'COMPLETED').length;
+  const waitingCount = todayTokens.filter((t) => t.status === 'WAITING').length;
+  const onlineCount = todayTokens.filter((t) => t.source === 'online').length;
+  const walkinCount = todayTokens.filter((t) => t.source === 'walk-in').length;
   const avgDocMins = state.doctors[0]?.avgConsultMins || 5;
   const avgWaitMins = waitingCount > 0 ? Math.max(avgDocMins, Math.round((waitingCount * avgDocMins) / 2)) : avgDocMins;
 
@@ -32,7 +34,7 @@ export function RozKiReportScreen({ state, onNotify }) {
   function handleDownloadCsv() {
     const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
     const headers = ['Token', 'Patient Name', 'Phone', 'Doctor/OPD', 'Source', 'Status'];
-    const rows = aajTokens.map((t) => [
+    const rows = todayTokens.map((t) => [
       `#${t.number}`,
       t.patientName,
       t.phone,
@@ -52,7 +54,7 @@ export function RozKiReportScreen({ state, onNotify }) {
   }
 
   return (
-    <div className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="w-full flex-1 bg-white sm:flex-none sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
       <div className="flex items-center justify-between bg-emerald-600 px-5 pb-5 pt-6 text-white">
         <div>
           <h2 className="text-lg font-bold leading-tight">Daily Report</h2>
@@ -74,7 +76,7 @@ export function RozKiReportScreen({ state, onNotify }) {
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-2xl bg-emerald-50 p-4">
             <p className="text-[10px] font-bold tracking-wider text-slate-500">PATIENTS</p>
-            <p className="mt-1 text-3xl font-black text-slate-900">{aajTokens.length}</p>
+            <p className="mt-1 text-3xl font-black text-slate-900">{todayTokens.length}</p>
             <p className="mt-0.5 text-[11px] font-medium text-emerald-700">
               {completedCount} seen
             </p>
@@ -207,7 +209,7 @@ export function SettingsScreen({ state, onNotify }) {
   }
 
   return (
-    <div className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="w-full flex-1 bg-white sm:flex-none sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
       <div className="bg-emerald-600 px-5 pb-5 pt-6 text-white">
         <h2 className="text-lg font-bold leading-tight">Settings</h2>
         <p className="text-xs text-emerald-100">Clinic Admin</p>
@@ -388,17 +390,32 @@ export function SettingsScreen({ state, onNotify }) {
 }
 
 export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavigate, onNotify }) {
-  const [phone, setPhone] = useState('9876543210');
-  const [otp, setOtp] = useState('1234');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   async function handleLogin(e) {
     e.preventDefault();
     setError('');
+    const trimmed = identifier.trim();
+    if (!trimmed) {
+      return setError('Please enter your email or mobile number.');
+    }
+    if (trimmed.includes('@')) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+        return setError('Please enter a valid email address.');
+      }
+    } else if (trimmed.replace(/\D/g, '').length < 10) {
+      return setError('Please enter a valid email or 10-digit mobile number.');
+    }
+    if (!password) {
+      return setError('Please enter your password.');
+    }
     setLoading(true);
     try {
-      const res = await staffLogin(phone, otp);
+      const res = await staffLogin({ identifier: trimmed, password });
       onLoginSuccess(res.user);
       onNotify(`${res.user.name} (${STAFF_ROLE_LABELS[res.user.role] || res.user.role}) logged in.`);
     } catch (err) {
@@ -409,7 +426,7 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
   }
 
   return (
-    <div className="mx-auto w-full max-w-[390px] overflow-hidden rounded-[2rem] border-4 border-slate-900 bg-gradient-to-b from-emerald-50/70 to-white p-6 shadow-2xl">
+    <div className="min-h-screen w-full bg-gradient-to-b from-emerald-50/70 to-white p-6 sm:mx-auto sm:min-h-0 sm:max-w-[390px] sm:overflow-hidden sm:rounded-[2rem] sm:border-4 sm:border-slate-900 sm:shadow-2xl">
       <div className="flex flex-col items-center pt-4 text-center">
         <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500 text-white shadow-lg shadow-emerald-500/30">
           <Stethoscope className="h-8 w-8" />
@@ -428,7 +445,9 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
             <p className="mt-0.5 text-xs font-semibold uppercase tracking-wider text-emerald-700">
               Role: {STAFF_ROLE_LABELS[currentUser.role] || currentUser.role}
             </p>
-            <p className="mt-1 text-xs text-slate-400">+91 {currentUser.phone}</p>
+            <p className="mt-1 text-xs text-slate-400">
+              {currentUser.email ? `${currentUser.email} · ` : ''}+91 {currentUser.phone}
+            </p>
           </div>
           {onNavigate && (
             <button
@@ -436,7 +455,7 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
               onClick={() => {
                 if (currentUser.role === 'reception') onNavigate(4);
                 else if (currentUser.role === 'doctor') onNavigate(7);
-                else if (currentUser.role === 'malik') onNavigate(10);
+                else if (currentUser.role === 'clinic_admin') onNavigate(10);
               }}
               className="w-full rounded-xl bg-emerald-600 py-2.5 text-xs font-bold tracking-wide text-white hover:bg-emerald-700"
             >
@@ -460,32 +479,40 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
         <form onSubmit={handleLogin} className="mt-6 space-y-4">
           <div>
             <label className="mb-1 block text-[11px] font-semibold tracking-wider text-slate-400">
-              MOBILE
+              EMAIL OR MOBILE
             </label>
-            <div className="flex items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 focus-within:border-emerald-500">
-              <span className="mr-2 text-sm font-semibold text-slate-500">+91</span>
-              <input
-                type="tel"
-                maxLength={10}
-                value={phone}
-                onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
-                className="w-full bg-transparent text-sm font-medium text-slate-900 focus:outline-none"
-              />
-            </div>
+            <input
+              type="text"
+              autoComplete="username"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="Email or 10-digit mobile"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+            />
           </div>
 
           <div>
             <label className="mb-1 block text-[11px] font-semibold tracking-wider text-slate-400">
-              OTP
+              PASSWORD
             </label>
-            <input
-              type="password"
-              maxLength={4}
-              value={otp}
-              onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-              placeholder="••••"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm tracking-[0.4em] text-slate-900 focus:border-emerald-500 focus:outline-none"
-            />
+            <div className="flex items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter password"
+                className="w-full bg-transparent text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none"
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="ml-2 text-slate-400 hover:text-slate-600"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
 
           {error && <p className="text-xs font-medium text-rose-600">{error}</p>}
@@ -497,36 +524,6 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
           >
             {loading ? 'VERIFYING...' : 'LOGIN'}
           </button>
-
-          {/* Quick demo role switcher */}
-          <div className="rounded-xl bg-slate-100 p-3 text-center">
-            <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-              Demo Staff Accounts (OTP: 1234)
-            </p>
-            <div className="flex justify-center gap-1.5">
-              {[
-                { label: 'Reception', p: '9876543210' },
-                { label: 'Doctor', p: '9876543211' },
-                { label: 'Clinic Admin', p: '9876543212' },
-              ].map((acc) => (
-                <button
-                  key={acc.p}
-                  type="button"
-                  onClick={() => {
-                    setPhone(acc.p);
-                    setOtp('1234');
-                  }}
-                  className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                    phone === acc.p
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-white text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {acc.label}
-                </button>
-              ))}
-            </div>
-          </div>
         </form>
       )}
     </div>

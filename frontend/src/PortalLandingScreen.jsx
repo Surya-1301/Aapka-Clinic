@@ -2,7 +2,7 @@ import { ArrowRight, HeartPulse, MonitorPlay, Stethoscope } from 'lucide-react';
 
 export default function PortalLandingScreen({ onNavigate }) {
   return (
-    <section className="mx-auto flex w-full max-w-6xl flex-col">
+    <section className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 py-6 sm:min-h-0 sm:px-0 sm:py-0">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-800 text-white shadow-sm">

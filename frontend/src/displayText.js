@@ -1,20 +1,12 @@
 const DAY_LABELS = {
-  aaj: 'Today',
-  kal: 'Tomorrow',
-  Aaj: 'Today',
-  Kal: 'Tomorrow',
-  Som: 'Mon',
-  Mangal: 'Tue',
-  Budh: 'Wed',
-  Guru: 'Thu',
-  Shukr: 'Fri',
-  Shani: 'Sat',
+  today: 'Today',
+  tomorrow: 'Tomorrow',
 };
 
 const STATUS_LABELS = {
   WAITING: 'Waiting',
-  'CHAL RAHA': 'In Progress',
-  'AAYA NAHI': 'Skipped',
+  IN_PROGRESS: 'In Progress',
+  NO_SHOW: 'Skipped',
   COMPLETED: 'Completed',
   CANCELLED: 'Cancelled',
 };

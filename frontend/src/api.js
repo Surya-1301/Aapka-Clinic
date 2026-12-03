@@ -77,19 +77,17 @@ export async function removeDoctor(id) {
   return data;
 }
 
-export async function staffLogin(phone, otp) {
+export async function staffLogin(credentials, legacyPassword) {
+  const payload =
+    typeof credentials === 'string'
+      ? { identifier: credentials, password: legacyPassword }
+      : credentials;
   const res = await fetch('/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ phone, otp }),
+    body: JSON.stringify(payload),
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Login failed');
   return data;
-}
-
-export async function resetDemoData() {
-  const res = await fetch('/api/reset', { method: 'POST' });
-  if (!res.ok) throw new Error('Failed to reset data');
-  return res.json();
 }

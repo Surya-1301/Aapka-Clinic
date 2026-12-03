@@ -1,15 +1,17 @@
+import { normalizeRole } from '../../shared/dataNormalization.js';
+
 export const SCREENS = [
-  { id: 1, path: '/booking', label: 'Token Booking', role: 'MAREEZ', color: 'emerald' },
-  { id: 2, path: '/confirm', label: 'Booking Confirmation', role: 'MAREEZ', color: 'emerald' },
-  { id: 3, path: '/queue', label: 'Live Queue', role: 'MAREEZ', color: 'emerald' },
+  { id: 1, path: '/booking', label: 'Token Booking', role: 'PATIENT', color: 'emerald' },
+  { id: 2, path: '/confirm', label: 'Booking Confirmation', role: 'PATIENT', color: 'emerald' },
+  { id: 3, path: '/queue', label: 'Live Queue', role: 'PATIENT', color: 'emerald' },
   { id: 4, path: '/reception', label: "Today's Queue", role: 'RECEPTION', color: 'blue' },
   { id: 5, path: '/walk-in', label: 'Walk-in Entry', role: 'RECEPTION', color: 'blue' },
   { id: 6, path: '/patients', label: 'Patient Search', role: 'RECEPTION', color: 'blue' },
   { id: 7, path: '/doctor', label: 'Next Patient', role: 'DOCTOR', color: 'violet' },
   { id: 8, path: '/history', label: 'Patient History', role: 'DOCTOR', color: 'violet' },
   { id: 9, path: '/tv', label: 'TV Screen', role: 'WAITING ROOM', color: 'amber' },
-  { id: 10, path: '/report', label: 'Daily Report', role: 'MALIK', color: 'amber' },
-  { id: 11, path: '/settings', label: 'Settings', role: 'MALIK', color: 'amber' },
+  { id: 10, path: '/report', label: 'Daily Report', role: 'CLINIC_ADMIN', color: 'amber' },
+  { id: 11, path: '/settings', label: 'Settings', role: 'CLINIC_ADMIN', color: 'amber' },
   { id: 12, path: '/login', label: 'Login', role: 'STAFF', color: 'slate' },
   { id: 13, path: '/', label: 'Choose Portal', role: 'PUBLIC', color: 'emerald' },
 ];
@@ -19,7 +21,7 @@ export const PUBLIC_SCREEN_IDS = [1, 2, 3, 9, 13];
 const ROLE_HOME_SCREEN_IDS = {
   reception: 4,
   doctor: 7,
-  malik: 10,
+  clinic_admin: 10,
 };
 
 function normalizePath(pathname) {
@@ -40,11 +42,11 @@ export function getScreenIdFromPath(pathname) {
 }
 
 export function getScreenIdForRole(role) {
-  return ROLE_HOME_SCREEN_IDS[String(role).toLowerCase()] ?? 12;
+  return ROLE_HOME_SCREEN_IDS[normalizeRole(role)] ?? 12;
 }
 
 export function getScreensForRole(role) {
-  const normalizedRole = String(role).toUpperCase();
+  const normalizedRole = String(normalizeRole(role)).toUpperCase();
   return SCREENS.filter((screen) => screen.role === normalizedRole);
 }
 
@@ -56,8 +58,9 @@ export function getAccessibleScreenId(screenId, staffUser) {
   if (screenId === 12 || isPublicScreen(screenId)) return screenId;
   if (!staffUser?.role) return 12;
 
-  const allowedScreens = getScreensForRole(staffUser.role);
+  const role = normalizeRole(staffUser.role);
+  const allowedScreens = getScreensForRole(role);
   if (allowedScreens.some((screen) => screen.id === screenId)) return screenId;
-  if (screenId === 8 && staffUser.role === 'reception') return screenId;
-  return getScreenIdForRole(staffUser.role);
+  if (screenId === 8 && (role === 'reception' || role === 'clinic_admin')) return screenId;
+  return getScreenIdForRole(role);
 }

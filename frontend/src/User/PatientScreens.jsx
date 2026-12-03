@@ -3,33 +3,49 @@ import {
   Stethoscope,
   Check,
   ArrowRight,
-  Share2,
+  ArrowLeft,
+  ChevronRight,
   Bell,
   XCircle,
   AlertTriangle,
   MessageSquare,
+  Building2,
+  Clock,
+  MapPin,
 } from 'lucide-react';
 import { bookToken, updateToken } from '../api.js';
 import { getDayLabel, getStatusLabel } from '../displayText.js';
 
 export function TokenBookingScreen({ state, onBooked, onNotify }) {
   const { settings, doctors, tokens } = state;
-  const [doctorId, setDoctorId] = useState(doctors[0]?.id || 'doc-1');
-  const effectiveDoctorId = doctors.some((d) => d.id === doctorId)
+  const clinics = state.clinics || [];
+
+  const [selectedClinicId, setSelectedClinicId] = useState(null);
+  const selectedClinic = clinics.find((c) => c.id === selectedClinicId) || null;
+  const clinicDoctors = selectedClinic
+    ? doctors.filter((d) => !d.clinicId || d.clinicId === selectedClinic.id)
+    : [];
+  const visibleDoctors = clinicDoctors.length > 0 ? clinicDoctors : doctors;
+
+  const [doctorId, setDoctorId] = useState(visibleDoctors[0]?.id || 'doc-1');
+  const effectiveDoctorId = visibleDoctors.some((d) => d.id === doctorId)
     ? doctorId
-    : doctors[0]?.id || 'doc-1';
-  const [day, setDay] = useState('aaj');
+    : visibleDoctors[0]?.id || 'doc-1';
+  const [day, setDay] = useState('today');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const dayCount = tokens.filter((t) => t.day === day && t.status !== 'CANCELLED').length;
-  const limitReached = dayCount >= settings.tokenLimit;
-  const isClosed = !settings.onlineTokenEnabled || limitReached;
+  const clinicLimit = selectedClinic?.tokenLimit ?? settings.tokenLimit;
+  const clinicOnlineEnabled = selectedClinic?.onlineTokenEnabled ?? settings.onlineTokenEnabled;
+  const limitReached = dayCount >= clinicLimit;
+  const isClosed = !clinicOnlineEnabled || limitReached;
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (!selectedClinic) return;
     setError('');
     if (!name.trim()) return setError('Please enter the patient name.');
     if (phone.replace(/\D/g, '').length < 10) {
@@ -40,6 +56,7 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
       const token = await bookToken({
         name: name.trim(),
         phone: phone.trim(),
+        clinicId: selectedClinic.id,
         doctorId: effectiveDoctorId,
         day,
         source: 'online',
@@ -53,61 +70,103 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
     }
   }
 
-  async function handleShare() {
-    const url = `${window.location.origin}/booking?standalone=1`;
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: `${settings.clinicName} — Online Token`,
-          text: `Book an online token at ${settings.clinicName}:`,
-          url,
-        });
-        return;
-      } catch {
-        // user cancelled or share failed; fall through to clipboard
-      }
-    }
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard
-        .writeText(url)
-        .then(() => onNotify('Booking link copied. Share it on WhatsApp or Instagram.'))
-        .catch(() => onNotify(`Booking link: ${url}`));
-    } else {
-      onNotify(`Booking link: ${url}`);
-    }
+  if (!selectedClinic) {
+    return (
+      <div className="min-h-screen w-full bg-white sm:mx-auto sm:min-h-0 sm:max-w-[390px] sm:overflow-hidden sm:rounded-[2rem] sm:border-4 sm:border-slate-900 sm:shadow-2xl">
+        {/* Header */}
+        <div className="bg-emerald-600 px-5 pb-5 pt-6 text-white">
+          <h2 className="text-lg font-bold leading-tight">Registered Clinics</h2>
+          <p className="mt-0.5 text-xs text-emerald-100">
+            Select a clinic to view details and book a token
+          </p>
+        </div>
+
+        {/* All Registered Clinics List */}
+        <div className="space-y-3 p-5">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <Building2 className="h-3.5 w-3.5 text-emerald-600" />
+            All Clinics ({clinics.length})
+          </div>
+
+          <div className="space-y-2.5">
+            {clinics.map((clinic) => (
+              <button
+                key={clinic.id}
+                type="button"
+                onClick={() => {
+                  setSelectedClinicId(clinic.id);
+                  setError('');
+                  const firstDoc = doctors.find((d) => d.clinicId === clinic.id);
+                  if (firstDoc) setDoctorId(firstDoc.id);
+                }}
+                className="group w-full rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-left transition hover:border-emerald-500 hover:bg-emerald-50/50"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-semibold text-slate-900">{clinic.name}</p>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      clinic.onlineTokenEnabled
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {clinic.onlineTokenEnabled ? 'Open' : 'Closed'}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs font-medium text-emerald-700">{clinic.specialty}</p>
+                <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
+                  <span className="flex items-center gap-1 truncate">
+                    <MapPin className="h-3 w-3 shrink-0" />
+                    {clinic.address || 'Clinic OPD'}
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1">
+                    <Clock className="h-3 w-3" />
+                    {clinic.opdTiming}
+                  </span>
+                </div>
+                <div className="mt-2.5 flex items-center justify-end gap-1 text-xs font-semibold text-emerald-700">
+                  Book Token
+                  <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="mx-auto w-full max-w-[390px] overflow-hidden rounded-[2rem] border-4 border-slate-900 bg-white shadow-2xl">
+    <div className="min-h-screen w-full bg-white sm:mx-auto sm:min-h-0 sm:max-w-[390px] sm:overflow-hidden sm:rounded-[2rem] sm:border-4 sm:border-slate-900 sm:shadow-2xl">
       {/* Header */}
-      <div className="bg-emerald-600 px-5 pb-5 pt-6 text-white">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-bold leading-tight">Token Booking</h2>
-            <p className="text-xs text-emerald-100">{settings.clinicName}</p>
-          </div>
-          <button
-            type="button"
-            onClick={handleShare}
-            title="Share booking link"
-            className="flex items-center gap-1 rounded-lg bg-emerald-700/60 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
-          >
-            <Share2 className="h-3.5 w-3.5" />
-            Share
-          </button>
+      <div className="bg-emerald-600 px-5 pb-5 pt-5 text-white">
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedClinicId(null);
+            setError('');
+          }}
+          className="mb-2 inline-flex items-center gap-1 rounded-lg bg-emerald-700/60 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-700"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          All Clinics
+        </button>
+        <div>
+          <h2 className="text-lg font-bold leading-tight">{selectedClinic.name}</h2>
+          <p className="text-xs text-emerald-100">Token Booking · {selectedClinic.specialty}</p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4 p-5">
         {/* Doctor / OPD Selector */}
         <div className="space-y-2">
-          {doctors.map((doc) => {
+          {visibleDoctors.map((doc) => {
             const selected = doc.id === effectiveDoctorId;
             const waitingForDoc = tokens.filter(
               (t) =>
                 t.day === day &&
                 t.doctorId === doc.id &&
-                (t.status === 'WAITING' || t.status === 'CHAL RAHA')
+                (t.status === 'WAITING' || t.status === 'IN_PROGRESS')
             ).length;
             const estMins = waitingForDoc * (doc.avgConsultMins || 5);
             return (
@@ -145,8 +204,8 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
         <div className="flex items-center justify-between">
           <div className="flex gap-2">
             {[
-              { id: 'aaj', label: 'Today' },
-              { id: 'kal', label: 'Tomorrow' },
+              { id: 'today', label: 'Today' },
+              { id: 'tomorrow', label: 'Tomorrow' },
             ].map((d) => (
               <button
                 key={d.id}
@@ -163,7 +222,7 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
             ))}
           </div>
           <span className="text-[11px] font-medium text-slate-500">
-            {dayCount}/{settings.tokenLimit} tokens
+            {dayCount}/{clinicLimit} tokens
           </span>
         </div>
 
@@ -171,9 +230,9 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
           <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <span>
-              {!settings.onlineTokenEnabled
+              {!clinicOnlineEnabled
                 ? 'Online token booking has been turned off by the clinic admin.'
-                : `Today's token limit (${settings.tokenLimit}) has been reached. Try booking for tomorrow.`}
+                : `Today's token limit (${clinicLimit}) has been reached. Try booking for tomorrow.`}
             </span>
           </div>
         )}
@@ -229,9 +288,9 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
 export function TokenConfirmScreen({ state, activeToken, onViewQueue, onCancelled, onNotify }) {
   const token =
     state.tokens.find((t) => t.id === activeToken?.id) ||
-    state.tokens.find((t) => t.status !== 'CANCELLED' && t.number === 18) ||
     [...state.tokens].reverse().find((t) => t.status !== 'CANCELLED') ||
-    state.tokens[state.tokens.length - 1];
+    state.tokens[state.tokens.length - 1] ||
+    null;
 
   const [cancelling, setCancelling] = useState(false);
 
@@ -250,7 +309,7 @@ export function TokenConfirmScreen({ state, activeToken, onViewQueue, onCancelle
   }
 
   return (
-    <div className="mx-auto w-full max-w-[390px] overflow-hidden rounded-[2rem] border-4 border-slate-900 bg-white shadow-2xl">
+    <div className="min-h-screen w-full bg-white sm:mx-auto sm:min-h-0 sm:max-w-[390px] sm:overflow-hidden sm:rounded-[2rem] sm:border-4 sm:border-slate-900 sm:shadow-2xl">
       <div className="bg-emerald-600 px-5 pb-5 pt-6 text-white">
         <h2 className="text-lg font-bold leading-tight">Token Confirmation</h2>
         <p className="text-xs text-emerald-100">{state.settings.clinicName}</p>
@@ -341,29 +400,32 @@ export function LiveQueueScreen({ state, activeToken, onSelectToken, onNotify })
 
   const myToken =
     state.tokens.find((t) => t.id === activeToken?.id) ||
-    state.tokens.find((t) => t.status !== 'CANCELLED' && t.number === 18) ||
     [...state.tokens].reverse().find((t) => t.status !== 'CANCELLED') ||
-    state.tokens[state.tokens.length - 1];
+    state.tokens[state.tokens.length - 1] ||
+    null;
 
   const myDoctorId = myToken?.doctorId || state.doctors[0]?.id || 'doc-1';
-  const myDay = myToken?.day || 'aaj';
+  const myDay = myToken?.day || 'today';
   const doctorCurrentToken =
     state.tokens.find(
-      (t) => t.day === myDay && t.doctorId === myDoctorId && t.status === 'CHAL RAHA'
+      (t) => t.day === myDay && t.doctorId === myDoctorId && t.status === 'IN_PROGRESS'
     ) || null;
 
   const currentNumber = doctorCurrentToken?.number ?? null;
-  const myNumber = myToken?.number ?? 18;
-  const aheadCount = Math.max(
-    0,
-    state.tokens.filter(
-      (t) =>
-        t.day === myDay &&
-        t.doctorId === myDoctorId &&
-        t.status === 'WAITING' &&
-        t.number < myNumber
-    ).length + (doctorCurrentToken && doctorCurrentToken.number < myNumber ? 1 : 0)
-  );
+  const myNumber = myToken?.number ?? null;
+  const aheadCount =
+    myNumber === null
+      ? 0
+      : Math.max(
+          0,
+          state.tokens.filter(
+            (t) =>
+              t.day === myDay &&
+              t.doctorId === myDoctorId &&
+              t.status === 'WAITING' &&
+              t.number < myNumber
+          ).length + (doctorCurrentToken && doctorCurrentToken.number < myNumber ? 1 : 0)
+        );
 
   const doctor = state.doctors.find((d) => d.id === myDoctorId) || state.doctors[0];
   const avgMins = doctor?.avgConsultMins || 5;
@@ -384,17 +446,18 @@ export function LiveQueueScreen({ state, activeToken, onSelectToken, onNotify })
     }
   }, [reminderOn, aheadCount, myToken?.status, myNumber, onNotify]);
 
-  const progressPct =
-    myToken?.status === 'COMPLETED' || myToken?.status === 'CHAL RAHA'
-      ? 100
-      : currentNumber === null
-      ? 12
-      : myNumber <= currentNumber
-      ? 100
-      : Math.max(12, Math.min(95, Math.round((currentNumber / myNumber) * 100)));
+  const progressPct = !myToken
+    ? 0
+    : myToken.status === 'COMPLETED' || myToken.status === 'IN_PROGRESS'
+    ? 100
+    : currentNumber === null
+    ? 12
+    : myNumber <= currentNumber
+    ? 100
+    : Math.max(12, Math.min(95, Math.round((currentNumber / myNumber) * 100)));
 
   return (
-    <div className="mx-auto w-full max-w-[390px] overflow-hidden rounded-[2rem] border-4 border-slate-900 bg-white shadow-2xl">
+    <div className="min-h-screen w-full bg-white sm:mx-auto sm:min-h-0 sm:max-w-[390px] sm:overflow-hidden sm:rounded-[2rem] sm:border-4 sm:border-slate-900 sm:shadow-2xl">
       <div className="flex items-center justify-between gap-2 bg-emerald-600 px-5 pb-5 pt-6 text-white">
         <div>
           <h2 className="text-lg font-bold leading-tight">Live Queue</h2>
@@ -432,15 +495,19 @@ export function LiveQueueScreen({ state, activeToken, onSelectToken, onNotify })
 
         {/* My Token vs Ahead */}
         <div className="mt-5 flex items-center justify-between text-sm font-bold">
-          <span className="text-slate-900">Your token: #{myNumber}</span>
+          <span className="text-slate-900">
+            Your token: {myNumber !== null ? `#${myNumber}` : '—'}
+          </span>
           <span className="text-emerald-600">
-            {myToken?.status === 'CHAL RAHA'
+            {!myToken
+              ? 'No active token'
+              : myToken.status === 'IN_PROGRESS'
               ? "It's your turn!"
-              : myToken?.status === 'COMPLETED'
+              : myToken.status === 'COMPLETED'
               ? 'Visit complete'
-              : myToken?.status === 'CANCELLED'
+              : myToken.status === 'CANCELLED'
               ? 'Cancelled'
-              : myToken?.status === 'AAYA NAHI'
+              : myToken.status === 'NO_SHOW'
               ? getStatusLabel(myToken.status)
               : `${aheadCount} ahead`}
           </span>
@@ -456,16 +523,18 @@ export function LiveQueueScreen({ state, activeToken, onSelectToken, onNotify })
 
         {/* Estimated Wait Time */}
         <div className="mt-5 rounded-xl bg-slate-100 px-4 py-3 text-center text-sm font-semibold text-slate-800">
-          {myToken?.status === 'CHAL RAHA'
+          {!myToken
+            ? 'Book a token to track your live queue position.'
+            : myToken.status === 'IN_PROGRESS'
             ? "Please go to the doctor's room."
-            : myToken?.status === 'COMPLETED'
+            : myToken.status === 'COMPLETED'
             ? 'Your visit is complete.'
-            : myToken?.status === 'CANCELLED'
+            : myToken.status === 'CANCELLED'
             ? 'This token has been cancelled.'
-            : myToken?.status === 'AAYA NAHI'
+            : myToken.status === 'NO_SHOW'
             ? 'Please contact reception.'
-            : myDay === 'kal'
-            ? `Booked for tomorrow · Estimated ${myToken?.estimatedTime}`
+            : myDay === 'tomorrow'
+            ? `Booked for tomorrow · Estimated ${myToken.estimatedTime}`
             : `~${estWaitMins} min until your turn`}
         </div>
 

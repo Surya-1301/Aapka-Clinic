@@ -15,15 +15,15 @@ import { bookToken, updateToken } from '../api.js';
 import { getDayLabel, getStatusLabel } from '../displayText.js';
 
 const STATUS_BADGE = {
-  'CHAL RAHA': 'bg-emerald-100 text-emerald-700',
+  IN_PROGRESS: 'bg-emerald-100 text-emerald-700',
   WAITING: 'bg-amber-100 text-amber-700',
-  'AAYA NAHI': 'bg-slate-200 text-slate-600',
+  NO_SHOW: 'bg-slate-200 text-slate-600',
   COMPLETED: 'bg-blue-100 text-blue-700',
   CANCELLED: 'bg-rose-100 text-rose-700',
 };
 
-export function AajKiListScreen({ state, onNotify }) {
-  const [dayFilter, setDayFilter] = useState('aaj');
+export function TodayQueueScreen({ state, onNotify }) {
+  const [dayFilter, setDayFilter] = useState('today');
   const [doctorFilter, setDoctorFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('active');
@@ -33,10 +33,10 @@ export function AajKiListScreen({ state, onNotify }) {
   );
   const waitingCount = dayAllTokens.filter((t) => t.status === 'WAITING').length;
   const arrivedCount = dayAllTokens.filter((t) => t.arrived && t.status === 'WAITING').length;
-  const inCabinCount = dayAllTokens.filter((t) => t.status === 'CHAL RAHA').length;
+  const inCabinCount = dayAllTokens.filter((t) => t.status === 'IN_PROGRESS').length;
   const completedCount = dayAllTokens.filter((t) => t.status === 'COMPLETED').length;
 
-  const aajTokens = dayAllTokens
+  const filteredTokens = dayAllTokens
     .filter((t) => (doctorFilter === 'all' ? true : t.doctorId === doctorFilter))
     .filter((t) => {
       if (statusFilter === 'active') return t.status !== 'COMPLETED';
@@ -76,7 +76,7 @@ export function AajKiListScreen({ state, onNotify }) {
   }
 
   return (
-    <div className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="w-full flex-1 bg-white sm:flex-none sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-600 px-6 py-4 text-white">
         <div className="flex items-center gap-3">
@@ -84,7 +84,7 @@ export function AajKiListScreen({ state, onNotify }) {
             {getDayLabel(dayFilter)}'s Queue
           </h2>
           <div className="flex rounded-lg bg-emerald-700/60 p-0.5 text-[11px] font-semibold">
-            {['aaj', 'kal'].map((d) => (
+            {['today', 'tomorrow'].map((d) => (
               <button
                 key={d}
                 type="button"
@@ -172,13 +172,13 @@ export function AajKiListScreen({ state, onNotify }) {
       </div>
 
       {/* Token List */}
-      <div className="max-h-[420px] divide-y divide-slate-100 overflow-y-auto">
-        {aajTokens.length === 0 ? (
+      <div className="divide-y divide-slate-100 sm:max-h-[420px] sm:overflow-y-auto">
+        {filteredTokens.length === 0 ? (
           <div className="py-12 text-center text-sm text-slate-500">
             No tokens found.
           </div>
         ) : (
-          aajTokens.map((token) => (
+          filteredTokens.map((token) => (
             <div
               key={token.id}
               className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 transition hover:bg-slate-50"
@@ -223,7 +223,7 @@ export function AajKiListScreen({ state, onNotify }) {
                 {token.status === 'WAITING' && (
                   <button
                     type="button"
-                    onClick={() => handleStatusChange(token, 'CHAL RAHA')}
+                    onClick={() => handleStatusChange(token, 'IN_PROGRESS')}
                     title="Send to the doctor's room"
                     className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100"
                   >
@@ -232,23 +232,23 @@ export function AajKiListScreen({ state, onNotify }) {
                   </button>
                 )}
 
-                {token.status !== 'CHAL RAHA' && token.status !== 'COMPLETED' && (
+                {token.status !== 'IN_PROGRESS' && token.status !== 'COMPLETED' && (
                   <button
                     type="button"
                     onClick={() =>
                       handleStatusChange(
                         token,
-                        token.status === 'AAYA NAHI' ? 'WAITING' : 'AAYA NAHI'
+                        token.status === 'NO_SHOW' ? 'WAITING' : 'NO_SHOW'
                       )
                     }
                     className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100"
                   >
                     <UserX className="mr-1 inline h-3 w-3" />
-                    {token.status === 'AAYA NAHI' ? 'Return to waiting' : 'Mark as skipped'}
+                    {token.status === 'NO_SHOW' ? 'Return to waiting' : 'Mark as skipped'}
                   </button>
                 )}
 
-                {token.status !== 'CHAL RAHA' && token.status !== 'COMPLETED' && (
+                {token.status !== 'IN_PROGRESS' && token.status !== 'COMPLETED' && (
                   <button
                     type="button"
                     onClick={() => handleStatusChange(token, 'CANCELLED')}
@@ -288,7 +288,7 @@ export function WalkInEntryScreen({ state, onNotify }) {
 
   const nextPredicted =
     state.tokens
-      .filter((t) => t.day === 'aaj' && t.status !== 'CANCELLED')
+      .filter((t) => t.day === 'today' && t.status !== 'CANCELLED')
       .reduce((m, t) => Math.max(m, t.number), 0) + 1;
 
   async function handleCreate(e) {
@@ -304,7 +304,7 @@ export function WalkInEntryScreen({ state, onNotify }) {
         name: name.trim(),
         phone: phone.trim(),
         doctorId: effectiveDoctorId,
-        day: 'aaj',
+        day: 'today',
         source: 'walk-in',
       });
       setCreatedToken(token);
@@ -319,7 +319,7 @@ export function WalkInEntryScreen({ state, onNotify }) {
   }
 
   return (
-    <div className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="w-full flex-1 bg-white sm:flex-none sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
       <div className="bg-emerald-600 px-6 py-4 text-white">
         <h2 className="text-lg font-bold">Walk-in Entry</h2>
       </div>
@@ -469,7 +469,7 @@ export function PatientSearchScreen({ state, onSelectPatient }) {
   });
 
   return (
-    <div className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="w-full flex-1 bg-white sm:flex-none sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
       <div className="bg-emerald-600 px-6 py-4 text-white">
         <h2 className="text-lg font-bold">Patient Search</h2>
       </div>
@@ -495,7 +495,7 @@ export function PatientSearchScreen({ state, onSelectPatient }) {
               const lastDate = patient.visits[0]?.date || 'New patient';
               const todayToken = state.tokens.find(
                 (t) =>
-                  t.day === 'aaj' &&
+                  t.day === 'today' &&
                   t.patientId === patient.id &&
                   t.status !== 'CANCELLED' &&
                   t.status !== 'COMPLETED'

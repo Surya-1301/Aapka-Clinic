@@ -23,10 +23,10 @@ export function NextPatientScreen({ state, staffUser, onOpenHistory, onNotify })
   const [loading, setLoading] = useState(false);
 
   const docTokens = state.tokens
-    .filter((t) => t.day === 'aaj' && t.doctorId === effectiveDoctorId && t.status !== 'CANCELLED')
+    .filter((t) => t.day === 'today' && t.doctorId === effectiveDoctorId && t.status !== 'CANCELLED')
     .sort((a, b) => a.number - b.number);
 
-  const current = docTokens.find((t) => t.status === 'CHAL RAHA') || null;
+  const current = docTokens.find((t) => t.status === 'IN_PROGRESS') || null;
   const upcoming = docTokens.filter((t) => t.status === 'WAITING').slice(0, 3);
   const completedCount = docTokens.filter((t) => t.status === 'COMPLETED').length;
   const waitingCount = docTokens.filter((t) => t.status === 'WAITING').length;
@@ -56,7 +56,7 @@ export function NextPatientScreen({ state, staffUser, onOpenHistory, onNotify })
   }
 
   return (
-    <div className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="w-full flex-1 bg-white sm:flex-none sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
       {/* Dark Navy Header */}
       <div className="flex items-center justify-between bg-[#0F172A] px-5 py-4 text-white">
         <div className="flex items-center gap-2.5">
@@ -165,8 +165,8 @@ export function NextPatientScreen({ state, staffUser, onOpenHistory, onNotify })
 export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, onNotify }) {
   const patient =
     state.patients.find((p) => p.id === selectedPatient?.id) ||
-    state.patients.find((p) => p.name === 'Patient A') ||
-    state.patients[0];
+    state.patients[0] ||
+    null;
 
   const [showAdd, setShowAdd] = useState(false);
   const [summary, setSummary] = useState('');
@@ -200,7 +200,7 @@ export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, 
   }
 
   return (
-    <div className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="w-full flex-1 bg-white sm:flex-none sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
       {/* Dark Navy Header */}
       <div className="flex items-center justify-between bg-[#0F172A] px-5 py-4 text-white">
         <h2 className="text-base font-bold">Patient History</h2>
@@ -221,6 +221,12 @@ export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, 
       </div>
 
       <div className="p-5">
+        {!patient ? (
+          <p className="py-10 text-center text-sm text-slate-500">
+            No patients recorded yet. Book or create a token first.
+          </p>
+        ) : (
+          <>
         <div className="mb-4 flex items-center justify-between">
           <div>
             <p className="text-sm font-bold text-slate-900">
@@ -332,6 +338,8 @@ export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, 
             ))
           )}
         </div>
+          </>
+        )}
       </div>
     </div>
   );
@@ -347,7 +355,7 @@ export function TVScreen({ state }) {
   const lastAnnouncedRef = useRef(state.currentToken?.number);
 
   const activeTokens = state.tokens.filter(
-    (t) => t.day === 'aaj' && t.status === 'CHAL RAHA'
+    (t) => t.day === 'today' && t.status === 'IN_PROGRESS'
   );
   const primaryToken = state.currentToken || activeTokens[0] || null;
   const currentNumber = primaryToken?.number ?? null;
@@ -402,7 +410,7 @@ export function TVScreen({ state }) {
   return (
     <div
       ref={containerRef}
-      className="mx-auto w-full max-w-4xl overflow-hidden rounded-3xl border-4 border-slate-800 bg-[#0B1221] p-8 text-white shadow-2xl md:p-12"
+      className="min-h-screen w-full bg-[#0B1221] p-5 text-white sm:mx-auto sm:min-h-0 sm:max-w-4xl sm:overflow-hidden sm:rounded-3xl sm:border-4 sm:border-slate-800 sm:p-8 sm:shadow-2xl md:p-12"
     >
       <div className="mb-8 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-bold tracking-[0.25em] text-slate-400">

@@ -25,10 +25,11 @@ test('keeps patient and staff entry points distinct from the portal chooser', ()
 test('maps each staff role to its landing screen and menu', () => {
   assert.equal(getScreenIdForRole('reception'), 4);
   assert.equal(getScreenIdForRole('doctor'), 7);
-  assert.equal(getScreenIdForRole('malik'), 10);
+  assert.equal(getScreenIdForRole('clinic_admin'), 10);
   assert.deepEqual(getScreensForRole('reception').map((screen) => screen.id), [4, 5, 6]);
   assert.deepEqual(getScreensForRole('doctor').map((screen) => screen.id), [7, 8]);
-  assert.deepEqual(getScreensForRole('malik').map((screen) => screen.id), [10, 11]);
+  assert.deepEqual(getScreensForRole('clinic_admin').map((screen) => screen.id), [10, 11]);
+  assert.equal(getScreenIdForRole('malik'), 10);
 });
 
 test('keeps the portal chooser, patient, and waiting-room routes public, but not staff pages', () => {

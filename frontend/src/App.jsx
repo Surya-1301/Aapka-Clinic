@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Stethoscope, CheckCircle2 } from 'lucide-react';
-import { fetchState, resetDemoData } from './api.js';
+import { fetchState } from './api.js';
+import { normalizeDay, normalizeRole, normalizeStatus } from '../../shared/dataNormalization.js';
 import ClinicAppShell from './Admin/ClinicAppShell.jsx';
 import {
   SCREENS,
@@ -16,7 +17,7 @@ import {
 } from './User/PatientScreens.jsx';
 import PortalLandingScreen from './PortalLandingScreen.jsx';
 import {
-  AajKiListScreen,
+  TodayQueueScreen,
   WalkInEntryScreen,
   PatientSearchScreen,
 } from './Admin/ReceptionScreens.jsx';
@@ -26,10 +27,10 @@ import {
   TVScreen,
 } from './Admin/DoctorTvScreens.jsx';
 import {
-  RozKiReportScreen,
+  DailyReportScreen,
   SettingsScreen,
   StaffLoginScreen,
-} from './Admin/MalikAuthScreens.jsx';
+} from './Admin/ClinicAdminScreens.jsx';
 
 function readStoredJson(key) {
   try {
@@ -43,15 +44,22 @@ function readStoredJson(key) {
 export default function App() {
   const [state, setState] = useState(null);
   const [loadError, setLoadError] = useState('');
-  const [sseConnected, setSseConnected] = useState(false);
   const [activeScreen, setActiveScreenState] = useState(() =>
     getScreenIdFromPath(window.location.pathname)
   );
-  const [activeToken, setActiveToken] = useState(() => readStoredJson('aapka_clinic_active_token'));
+  const [activeToken, setActiveToken] = useState(() => {
+    const token = readStoredJson('aapka_clinic_active_token');
+    return token
+      ? { ...token, day: normalizeDay(token.day), status: normalizeStatus(token.status) }
+      : token;
+  });
   const [selectedPatient, setSelectedPatient] = useState(() =>
     readStoredJson('aapka_clinic_selected_patient')
   );
-  const [staffUser, setStaffUser] = useState(() => readStoredJson('aapka_clinic_staff_user'));
+  const [staffUser, setStaffUser] = useState(() => {
+    const user = readStoredJson('aapka_clinic_staff_user');
+    return user ? { ...user, role: normalizeRole(user.role) } : user;
+  });
   const [toast, setToast] = useState('');
 
   function setActiveScreen(id) {
@@ -140,31 +148,16 @@ export default function App() {
       });
 
     const es = new EventSource('/api/stream');
-    es.onopen = () => setSseConnected(true);
-    es.onerror = () => setSseConnected(false);
     es.addEventListener('state', (e) => {
       try {
         setState(JSON.parse(e.data));
         setLoadError('');
-        setSseConnected(true);
       } catch {
         // ignore parse errors
       }
     });
     return () => es.close();
   }, []);
-
-  async function handleReset() {
-    try {
-      const fresh = await resetDemoData();
-      setState(fresh);
-      setActiveToken(null);
-      setSelectedPatient(null);
-      notify('Demo data has been reset.');
-    } catch (err) {
-      notify(err.message || 'Reset failed');
-    }
-  }
 
   if (!state) {
     return (
@@ -221,7 +214,7 @@ export default function App() {
           onNotify={notify}
         />
       )}
-      {currentScreenId === 4 && <AajKiListScreen state={state} onNotify={notify} />}
+      {currentScreenId === 4 && <TodayQueueScreen state={state} onNotify={notify} />}
       {currentScreenId === 5 && <WalkInEntryScreen state={state} onNotify={notify} />}
       {currentScreenId === 6 && (
         <PatientSearchScreen
@@ -252,7 +245,7 @@ export default function App() {
         />
       )}
       {currentScreenId === 9 && <TVScreen state={state} />}
-      {currentScreenId === 10 && <RozKiReportScreen state={state} onNotify={notify} />}
+      {currentScreenId === 10 && <DailyReportScreen state={state} onNotify={notify} />}
       {currentScreenId === 11 && <SettingsScreen state={state} onNotify={notify} />}
       {currentScreenId === 12 && (
         <StaffLoginScreen
@@ -276,17 +269,20 @@ export default function App() {
           clinicName={state.settings.clinicName}
           staffUser={staffUser}
           activeScreen={currentScreenId}
-          sseConnected={sseConnected}
+          patients={state.patients}
+          onSelectPatient={(patient) => {
+            setSelectedPatient(patient);
+            setActiveScreen(8);
+          }}
           onNavigate={setActiveScreen}
           onLogout={handleLogout}
-          onResetDemo={handleReset}
         >
           {screenContent}
         </ClinicAppShell>
       ) : (
         <main
-          className={`min-h-screen bg-gradient-to-br from-slate-100 via-slate-50 to-emerald-50/40 px-4 py-8 ${
-            currentScreenId === 12 ? 'flex items-center justify-center' : ''
+          className={`min-h-screen bg-gradient-to-br from-slate-100 via-slate-50 to-emerald-50/40 p-0 sm:px-4 sm:py-8 ${
+            currentScreenId === 12 ? 'sm:flex sm:items-center sm:justify-center' : ''
           }`}
         >
           {screenContent}

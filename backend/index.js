@@ -47,11 +47,11 @@ app.get('/api/state', (_req, res) => {
 // Book token (online or walk-in)
 app.post('/api/tokens', (req, res) => {
   try {
-    const { name, phone, doctorId, day, source } = req.body;
+    const { name, phone, doctorId, clinicId, day, source } = req.body;
     if (!name?.trim() || !phone?.trim()) {
       return res.status(400).json({ error: 'Name and phone number are required.' });
     }
-    const token = store.bookToken({ name, phone, doctorId, day, source });
+    const token = store.bookToken({ name, phone, doctorId, clinicId, day, source });
     broadcastUpdate();
     res.status(201).json(token);
   } catch (err) {
@@ -129,25 +129,30 @@ app.delete('/api/doctors/:id', (req, res) => {
   }
 });
 
-// Staff login with Mobile + OTP
+// Staff login with Email or Mobile + Password
 app.post('/api/auth/login', (req, res) => {
-  const { phone, otp } = req.body;
-  const cleanPhone = (phone || '').replace(/\D/g, '').slice(-10);
-  if (otp !== '1234') {
-    return res.status(401).json({ error: 'Incorrect OTP. Demo OTP: 1234' });
+  const { identifier, email, phone, password, otp } = req.body;
+  const secret = String(password ?? otp ?? '');
+  if (secret !== '1234') {
+    return res.status(401).json({ error: 'Incorrect password.' });
   }
+
+  const rawEmail = email || (String(identifier || '').includes('@') ? identifier : '');
+  if (rawEmail) {
+    const cleanEmail = String(rawEmail).trim().toLowerCase();
+    const staff = store.data.staff.find((s) => s.email?.toLowerCase() === cleanEmail);
+    if (!staff) {
+      return res.status(404).json({ error: 'This email is not registered as clinic staff.' });
+    }
+    return res.json({ user: staff });
+  }
+
+  const cleanPhone = String(phone || identifier || '').replace(/\D/g, '').slice(-10);
   const staff = store.data.staff.find((s) => s.phone === cleanPhone);
   if (!staff) {
-    return res.status(404).json({ error: 'This phone number is not registered as clinic staff.' });
+    return res.status(404).json({ error: 'This mobile number is not registered as clinic staff.' });
   }
   res.json({ user: staff });
-});
-
-// Reset demo data
-app.post('/api/reset', (_req, res) => {
-  const snapshot = store.reset();
-  broadcastUpdate();
-  res.json(snapshot);
 });
 
 // Serve built frontend if present
