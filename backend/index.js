@@ -298,6 +298,11 @@ app.delete('/api/staff/:id', requireAuth(['clinic_admin']), async (req, res) => 
   }
 });
 
+// Return JSON 404 for unknown API routes instead of falling through to SPA HTML
+app.all('/api/{*splat}', (_req, res) => {
+  res.status(404).json({ error: 'API endpoint not found.' });
+});
+
 // Serve built frontend if present
 const distDir = path.join(__dirname, '..', 'frontend', 'dist');
 if (fs.existsSync(distDir)) {
