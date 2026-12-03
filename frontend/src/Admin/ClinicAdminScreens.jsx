@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import {
-  ArrowLeft,
   ArrowRight,
   Download,
   Plus,
@@ -431,26 +430,14 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-white px-5 py-6 sm:mx-auto sm:min-h-0 sm:max-w-md sm:rounded-3xl sm:border sm:border-slate-200 sm:p-8 sm:shadow-sm">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-800 text-white shadow-sm">
-            <Stethoscope className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-sm font-bold tracking-tight text-slate-900">Aapka Clinic</p>
-            <p className="text-xs text-slate-500">Clinic workspace</p>
-          </div>
+      <div className="flex items-center gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-800 text-white shadow-sm">
+          <Stethoscope className="h-5 w-5" />
         </div>
-        {onNavigate && (
-          <button
-            type="button"
-            onClick={() => onNavigate(13)}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-          >
-            <ArrowLeft className="h-3.5 w-3.5 text-slate-500" />
-            Portal
-          </button>
-        )}
+        <div>
+          <p className="text-sm font-bold tracking-tight text-slate-900">Aapka Clinic</p>
+          <p className="text-xs text-slate-500">Clinic workspace</p>
+        </div>
       </div>
 
       <div className="mt-8">
@@ -564,13 +551,6 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
             {loading ? 'Signing in...' : 'Sign in'}
             {!loading && <ArrowRight className="h-4 w-4" />}
           </button>
-
-          <div className="mt-auto pt-4">
-            <div className="flex items-center justify-center gap-2 border-t border-slate-100 pt-4 text-xs text-slate-500">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
-              <span>Authorized access for Reception, Doctors & Clinic Admins</span>
-            </div>
-          </div>
         </form>
       )}
     </div>
