@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
   Download,
   Plus,
   Trash2,
@@ -9,6 +11,8 @@ import {
   Check,
   Eye,
   EyeOff,
+  Lock,
+  User,
 } from 'lucide-react';
 import { updateSettings, addDoctor, removeDoctor, staffLogin } from '../api.js';
 import { getDayLabel, getStatusLabel } from '../displayText.js';
@@ -426,104 +430,147 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
   }
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-b from-emerald-50/70 to-white p-6 sm:mx-auto sm:min-h-0 sm:max-w-[390px] sm:overflow-hidden sm:rounded-[2rem] sm:border-4 sm:border-slate-900 sm:shadow-2xl">
-      <div className="flex flex-col items-center pt-4 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500 text-white shadow-lg shadow-emerald-500/30">
-          <Stethoscope className="h-8 w-8" />
+    <div className="flex min-h-screen w-full flex-col bg-white px-5 py-6 sm:mx-auto sm:min-h-0 sm:max-w-md sm:rounded-3xl sm:border sm:border-slate-200 sm:p-8 sm:shadow-sm">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-800 text-white shadow-sm">
+            <Stethoscope className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-sm font-bold tracking-tight text-slate-900">Aapka Clinic</p>
+            <p className="text-xs text-slate-500">Clinic workspace</p>
+          </div>
         </div>
-        <h2 className="mt-4 text-xl font-extrabold text-slate-900">Aapka Clinic</h2>
-        <p className="text-xs font-medium text-slate-500">Staff Login</p>
+        {onNavigate && (
+          <button
+            type="button"
+            onClick={() => onNavigate(13)}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 text-slate-500" />
+            Portal
+          </button>
+        )}
+      </div>
+
+      <div className="mt-8">
+        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Staff sign in</h2>
+        <p className="mt-1.5 text-sm leading-6 text-slate-600">
+          Sign in with your registered email or mobile number to manage clinic operations.
+        </p>
       </div>
 
       {currentUser ? (
-        <div className="mt-6 space-y-4 rounded-2xl border border-emerald-200 bg-white p-5 text-center shadow-sm">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-            <ShieldCheck className="h-6 w-6" />
+        <div className="mt-6 space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800">
+              <ShieldCheck className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-slate-900">{currentUser.name}</p>
+              <p className="text-xs font-semibold text-emerald-800">
+                {STAFF_ROLE_LABELS[currentUser.role] || currentUser.role}
+              </p>
+              <p className="truncate text-xs text-slate-500">
+                {currentUser.email ? `${currentUser.email} · ` : ''}+91 {currentUser.phone}
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-base font-bold text-slate-900">{currentUser.name}</p>
-            <p className="mt-0.5 text-xs font-semibold uppercase tracking-wider text-emerald-700">
-              Role: {STAFF_ROLE_LABELS[currentUser.role] || currentUser.role}
-            </p>
-            <p className="mt-1 text-xs text-slate-400">
-              {currentUser.email ? `${currentUser.email} · ` : ''}+91 {currentUser.phone}
-            </p>
-          </div>
-          {onNavigate && (
+
+          <div className="space-y-2.5 pt-1">
+            {onNavigate && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (currentUser.role === 'reception') onNavigate(4);
+                  else if (currentUser.role === 'doctor') onNavigate(7);
+                  else if (currentUser.role === 'clinic_admin') onNavigate(10);
+                }}
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
+              >
+                {currentUser.role === 'reception'
+                  ? 'Open reception'
+                  : currentUser.role === 'doctor'
+                  ? 'Open doctor console'
+                  : 'Open clinic admin'}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => {
-                if (currentUser.role === 'reception') onNavigate(4);
-                else if (currentUser.role === 'doctor') onNavigate(7);
-                else if (currentUser.role === 'clinic_admin') onNavigate(10);
-              }}
-              className="w-full rounded-xl bg-emerald-600 py-2.5 text-xs font-bold tracking-wide text-white hover:bg-emerald-700"
+              onClick={onLogout}
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
             >
-              {currentUser.role === 'reception'
-                ? 'OPEN RECEPTION'
-                : currentUser.role === 'doctor'
-                ? 'OPEN DOCTOR PANEL'
-                : 'OPEN CLINIC ADMIN REPORT'}
+              <LogOut className="h-4 w-4" />
+              Sign out
             </button>
-          )}
-          <button
-            type="button"
-            onClick={onLogout}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
-          >
-            <LogOut className="h-4 w-4" />
-            LOGOUT
-          </button>
+          </div>
         </div>
       ) : (
-        <form onSubmit={handleLogin} className="mt-6 space-y-4">
+        <form onSubmit={handleLogin} className="mt-6 flex flex-1 flex-col space-y-4">
           <div>
-            <label className="mb-1 block text-[11px] font-semibold tracking-wider text-slate-400">
-              EMAIL OR MOBILE
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              Email or mobile
             </label>
-            <input
-              type="text"
-              autoComplete="username"
-              value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
-              placeholder="Email or 10-digit mobile"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-            />
+            <div className="flex items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 transition focus-within:border-emerald-700 focus-within:ring-2 focus-within:ring-emerald-700/15">
+              <User className="mr-2.5 h-4 w-4 shrink-0 text-slate-400" />
+              <input
+                type="text"
+                autoComplete="username"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                placeholder="name@aapkaclinic.com or 10-digit mobile"
+                className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+              />
+            </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-[11px] font-semibold tracking-wider text-slate-400">
-              PASSWORD
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              Password
             </label>
-            <div className="flex items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20">
+            <div className="flex items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 transition focus-within:border-emerald-700 focus-within:ring-2 focus-within:ring-emerald-700/15">
+              <Lock className="mr-2.5 h-4 w-4 shrink-0 text-slate-400" />
               <input
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password"
-                className="w-full bg-transparent text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                placeholder="Enter your password"
+                className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
               />
               <button
                 type="button"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="ml-2 text-slate-400 hover:text-slate-600"
+                className="ml-2 rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
           </div>
 
-          {error && <p className="text-xs font-medium text-rose-600">{error}</p>}
+          {error && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+              {error}
+            </div>
+          )}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-emerald-600 py-3 text-sm font-bold tracking-wider text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700"
+            className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {loading ? 'VERIFYING...' : 'LOGIN'}
+            {loading ? 'Signing in...' : 'Sign in'}
+            {!loading && <ArrowRight className="h-4 w-4" />}
           </button>
+
+          <div className="mt-auto pt-4">
+            <div className="flex items-center justify-center gap-2 border-t border-slate-100 pt-4 text-xs text-slate-500">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
+              <span>Authorized access for Reception, Doctors & Clinic Admins</span>
+            </div>
+          </div>
         </form>
       )}
     </div>
