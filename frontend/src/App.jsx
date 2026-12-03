@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Stethoscope, CheckCircle2 } from 'lucide-react';
-import { fetchState, getApiUrl } from './api.js';
+import { fetchState, getApiUrl, getAuthToken, setAuthToken } from './api.js';
 import { normalizeDay, normalizeRole, normalizeStatus } from '../../shared/dataNormalization.js';
 import ClinicAppShell from './Admin/ClinicAppShell.jsx';
 import {
@@ -34,7 +34,7 @@ import {
 
 function readStoredJson(key) {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = localStorage.getItem(key) || sessionStorage.getItem(key);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -57,8 +57,16 @@ export default function App() {
     readStoredJson('aapka_clinic_selected_patient')
   );
   const [staffUser, setStaffUser] = useState(() => {
+    if (!getAuthToken()) return null;
     const user = readStoredJson('aapka_clinic_staff_user');
     return user ? { ...user, role: normalizeRole(user.role) } : user;
+  });
+  const [staySignedIn, setStaySignedIn] = useState(() => {
+    try {
+      return Boolean(localStorage.getItem('aapka_clinic_staff_user'));
+    } catch {
+      return true;
+    }
   });
   const [toast, setToast] = useState('');
 
@@ -113,18 +121,23 @@ export default function App() {
 
   useEffect(() => {
     try {
-      if (staffUser) localStorage.setItem('aapka_clinic_staff_user', JSON.stringify(staffUser));
-      else localStorage.removeItem('aapka_clinic_staff_user');
+      localStorage.removeItem('aapka_clinic_staff_user');
+      sessionStorage.removeItem('aapka_clinic_staff_user');
+      if (staffUser) {
+        const target = staySignedIn ? localStorage : sessionStorage;
+        target.setItem('aapka_clinic_staff_user', JSON.stringify(staffUser));
+      }
     } catch {
       // ignore storage errors
     }
-  }, [staffUser]);
+  }, [staffUser, staySignedIn]);
 
   function notify(msg) {
     setToast(msg);
   }
 
   function handleLogout() {
+    setAuthToken(null);
     setStaffUser(null);
     setActiveScreen(12);
     notify('You have been logged out.');
@@ -252,7 +265,9 @@ export default function App() {
           currentUser={staffUser}
           onNotify={notify}
           onNavigate={setActiveScreen}
-          onLoginSuccess={(user) => {
+          onLoginSuccess={(user, token, remember = true) => {
+            setStaySignedIn(remember);
+            setAuthToken(token, remember);
             setStaffUser(user);
             setActiveScreen(getScreenIdForRole(user.role));
           }}

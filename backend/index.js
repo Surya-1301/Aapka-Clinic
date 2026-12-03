@@ -4,6 +4,33 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { store } from './store.js';
+import {
+  createLoginRateLimiter,
+  signAuthToken,
+  verifyAuthToken,
+  verifyPassword,
+} from './auth.js';
+
+const loginRateLimiter = createLoginRateLimiter({ windowMs: 15 * 60 * 1000, maxAttempts: 5 });
+
+function getBearerToken(req) {
+  const header = req.headers.authorization || '';
+  return header.startsWith('Bearer ') ? header.slice(7).trim() : null;
+}
+
+function requireAuth(allowedRoles = null) {
+  return (req, res, next) => {
+    const payload = verifyAuthToken(getBearerToken(req));
+    if (!payload) {
+      return res.status(401).json({ error: 'Session expired. Please sign in again.' });
+    }
+    if (Array.isArray(allowedRoles) && !allowedRoles.includes(payload.role)) {
+      return res.status(403).json({ error: 'You do not have permission for this action.' });
+    }
+    req.authUser = payload;
+    return next();
+  };
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -85,9 +112,20 @@ app.post('/api/tokens', async (req, res) => {
   }
 });
 
-// Update token status / arrived
+// Update token status / arrived (patient can cancel; all other updates require staff auth)
 app.patch('/api/tokens/:id', async (req, res) => {
   try {
+    const { status, arrived } = req.body || {};
+    const isPatientCancel = status === 'CANCELLED' && arrived === undefined;
+    if (!isPatientCancel) {
+      const payload = verifyAuthToken(getBearerToken(req));
+      if (!payload) {
+        return res.status(401).json({ error: 'Session expired. Please sign in again.' });
+      }
+      if (!['reception', 'doctor', 'clinic_admin'].includes(payload.role)) {
+        return res.status(403).json({ error: 'You do not have permission for this action.' });
+      }
+    }
     const token = await store.updateTokenStatus(req.params.id, req.body);
     await broadcastUpdate();
     res.json(token);
@@ -97,7 +135,7 @@ app.patch('/api/tokens/:id', async (req, res) => {
 });
 
 // Doctor NEXT / Skip
-app.post('/api/doctor/next', async (req, res) => {
+app.post('/api/doctor/next', requireAuth(['doctor', 'clinic_admin']), async (req, res) => {
   try {
     const { doctorId = 'doc-1', action = 'next' } = req.body;
     const result = await store.advanceDoctorQueue(doctorId, action);
@@ -109,7 +147,7 @@ app.post('/api/doctor/next', async (req, res) => {
 });
 
 // Add medication or advice to a patient's visit history
-app.post('/api/patients/:id/visits', async (req, res) => {
+app.post('/api/patients/:id/visits', requireAuth(['doctor', 'clinic_admin']), async (req, res) => {
   try {
     const { summary, notes = '', advice = '', attachments = [] } = req.body;
     if (!summary?.trim()) {
@@ -124,7 +162,7 @@ app.post('/api/patients/:id/visits', async (req, res) => {
 });
 
 // Update clinic settings (clinic admin)
-app.patch('/api/settings', async (req, res) => {
+app.patch('/api/settings', requireAuth(['clinic_admin']), async (req, res) => {
   try {
     const settings = await store.updateSettings(req.body);
     await broadcastUpdate();
@@ -135,7 +173,7 @@ app.patch('/api/settings', async (req, res) => {
 });
 
 // Add or remove doctors (clinic admin)
-app.post('/api/doctors', async (req, res) => {
+app.post('/api/doctors', requireAuth(['clinic_admin']), async (req, res) => {
   try {
     const { name, opdName, timing, avgConsultMins } = req.body;
     if (!name?.trim()) {
@@ -149,7 +187,7 @@ app.post('/api/doctors', async (req, res) => {
   }
 });
 
-app.delete('/api/doctors/:id', async (req, res) => {
+app.delete('/api/doctors/:id', requireAuth(['clinic_admin']), async (req, res) => {
   try {
     const doctors = await store.removeDoctor(req.params.id);
     await broadcastUpdate();
@@ -159,33 +197,64 @@ app.delete('/api/doctors/:id', async (req, res) => {
   }
 });
 
-// Staff login with Email or Mobile + Password
+// Staff login with Email or Mobile + Password (rate-limited + per-staff hashed password + signed token)
 app.post('/api/auth/login', async (req, res) => {
   try {
-    const { identifier, email, phone, password, otp } = req.body;
+    const { identifier, email, phone, password, otp } = req.body || {};
     const secret = String(password ?? otp ?? '');
-    if (secret !== '1234') {
+    const rawEmail = email || (String(identifier || '').includes('@') ? identifier : '');
+    const cleanEmail = rawEmail ? String(rawEmail).trim().toLowerCase() : '';
+    const cleanPhone = !cleanEmail
+      ? String(phone || identifier || '')
+          .replace(/\D/g, '')
+          .slice(-10)
+      : '';
+
+    const clientIp = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.ip || 'unknown';
+    const rateKey = `${clientIp}:${cleanEmail || cleanPhone || 'anon'}`;
+    const rateCheck = loginRateLimiter.check(rateKey);
+    if (!rateCheck.allowed) {
+      res.setHeader('Retry-After', String(rateCheck.retryAfterSec));
+      return res.status(429).json({
+        error: `Too many failed login attempts. Try again in ${Math.ceil(rateCheck.retryAfterSec / 60)} minute(s).`,
+      });
+    }
+
+    const staff = cleanEmail
+      ? await store.findStaffByIdentifier({ email: cleanEmail })
+      : await store.findStaffByIdentifier({ phone: cleanPhone });
+
+    if (!staff) {
+      loginRateLimiter.recordFailure(rateKey);
+      return res.status(404).json({
+        error: cleanEmail
+          ? 'This email is not registered as clinic staff.'
+          : 'This mobile number is not registered as clinic staff.',
+      });
+    }
+
+    if (!verifyPassword(secret, staff.passwordHash || null)) {
+      loginRateLimiter.recordFailure(rateKey);
       return res.status(401).json({ error: 'Incorrect password.' });
     }
 
-    const rawEmail = email || (String(identifier || '').includes('@') ? identifier : '');
-    if (rawEmail) {
-      const cleanEmail = String(rawEmail).trim().toLowerCase();
-      const staff = await store.findStaffByIdentifier({ email: cleanEmail });
-      if (!staff) {
-        return res.status(404).json({ error: 'This email is not registered as clinic staff.' });
-      }
-      return res.json({ user: staff });
-    }
-
-    const cleanPhone = String(phone || identifier || '').replace(/\D/g, '').slice(-10);
-    const staff = await store.findStaffByIdentifier({ phone: cleanPhone });
-    if (!staff) {
-      return res.status(404).json({ error: 'This mobile number is not registered as clinic staff.' });
-    }
-    res.json({ user: staff });
+    loginRateLimiter.reset(rateKey);
+    const { passwordHash: _ignored, ...safeUser } = staff;
+    const token = signAuthToken(safeUser);
+    res.json({ user: safeUser, token });
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// Change password for signed-in staff
+app.post('/api/auth/change-password', requireAuth(), async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    await store.updateStaffPassword(req.authUser.sub, currentPassword, newPassword);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
   }
 });
 

@@ -40,7 +40,8 @@ CREATE TABLE dbo.staff (
   phone NVARCHAR(32) NOT NULL,
   email NVARCHAR(255) NOT NULL,
   role NVARCHAR(64) NOT NULL,
-  doctor_id NVARCHAR(64) NULL
+  doctor_id NVARCHAR(64) NULL,
+  password_hash NVARCHAR(255) NULL
 );
 
 IF OBJECT_ID('dbo.patients', 'U') IS NULL

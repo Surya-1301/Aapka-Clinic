@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowRight,
   Download,
@@ -13,7 +13,7 @@ import {
   Lock,
   User,
 } from 'lucide-react';
-import { updateSettings, addDoctor, removeDoctor, staffLogin } from '../api.js';
+import { updateSettings, addDoctor, removeDoctor, staffLogin, changePassword } from '../api.js';
 import { getDayLabel, getStatusLabel } from '../displayText.js';
 
 const STAFF_ROLE_LABELS = {
@@ -156,6 +156,28 @@ export function SettingsScreen({ state, onNotify }) {
   const [docOpd, setDocOpd] = useState('');
   const [docTime, setDocTime] = useState('10 AM – 2 PM');
   const [docMins, setDocMins] = useState('5');
+  const [currentPwd, setCurrentPwd] = useState('');
+  const [newPwd, setNewPwd] = useState('');
+  const [changingPwd, setChangingPwd] = useState(false);
+
+  async function handleChangePassword(e) {
+    e.preventDefault();
+    if (!currentPwd || newPwd.length < 4) {
+      onNotify('New password must be at least 4 characters.');
+      return;
+    }
+    setChangingPwd(true);
+    try {
+      await changePassword(currentPwd, newPwd);
+      setCurrentPwd('');
+      setNewPwd('');
+      onNotify('Password updated successfully.');
+    } catch (err) {
+      onNotify(err.message);
+    } finally {
+      setChangingPwd(false);
+    }
+  }
 
   async function toggleOnline() {
     try {
@@ -387,6 +409,37 @@ export function SettingsScreen({ state, onNotify }) {
             </form>
           )}
         </div>
+
+        {/* Account Password */}
+        <div className="py-4">
+          <p className="text-sm font-semibold text-slate-800">Change password</p>
+          <form onSubmit={handleChangePassword} className="mt-3 space-y-2">
+            <input
+              type="password"
+              value={currentPwd}
+              onChange={(e) => setCurrentPwd(e.target.value)}
+              placeholder="Current password"
+              required
+              className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs focus:border-emerald-600 focus:outline-none"
+            />
+            <input
+              type="password"
+              value={newPwd}
+              onChange={(e) => setNewPwd(e.target.value)}
+              placeholder="New password (min 4 chars)"
+              minLength={4}
+              required
+              className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs focus:border-emerald-600 focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={changingPwd}
+              className="w-full rounded-lg bg-slate-900 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+            >
+              {changingPwd ? 'Updating...' : 'Update password'}
+            </button>
+          </form>
+        </div>
       </div>
     </div>
   );
@@ -396,8 +449,18 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [staySignedIn, setStaySignedIn] = useState(true);
+  const [capsLockOn, setCapsLockOn] = useState(false);
+  const [slowWakeup, setSlowWakeup] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const identifierInputRef = useRef(null);
+
+  useEffect(() => {
+    if (!currentUser) {
+      identifierInputRef.current?.focus();
+    }
+  }, [currentUser]);
 
   async function handleLogin(e) {
     e.preventDefault();
@@ -417,13 +480,17 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
       return setError('Please enter your password.');
     }
     setLoading(true);
+    setSlowWakeup(false);
+    const slowTimer = setTimeout(() => setSlowWakeup(true), 3000);
     try {
       const res = await staffLogin({ identifier: trimmed, password });
-      onLoginSuccess(res.user);
+      onLoginSuccess(res.user, res.token, staySignedIn);
       onNotify(`${res.user.name} (${STAFF_ROLE_LABELS[res.user.role] || res.user.role}) logged in.`);
     } catch (err) {
       setError(err.message);
     } finally {
+      clearTimeout(slowTimer);
+      setSlowWakeup(false);
       setLoading(false);
     }
   }
@@ -502,6 +569,7 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
             <div className="flex items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 transition focus-within:border-emerald-700 focus-within:ring-2 focus-within:ring-emerald-700/15">
               <User className="mr-2.5 h-4 w-4 shrink-0 text-slate-400" />
               <input
+                ref={identifierInputRef}
                 type="text"
                 autoComplete="username"
                 value={identifier}
@@ -523,6 +591,8 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                onKeyDown={(e) => setCapsLockOn(Boolean(e.getModifierState?.('CapsLock')))}
+                onKeyUp={(e) => setCapsLockOn(Boolean(e.getModifierState?.('CapsLock')))}
                 placeholder="Enter your password"
                 className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
               />
@@ -535,7 +605,26 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
+            {capsLockOn && (
+              <p className="mt-1 text-[11px] font-medium text-amber-700">Caps Lock is on</p>
+            )}
           </div>
+
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600">
+            <input
+              type="checkbox"
+              checked={staySignedIn}
+              onChange={(e) => setStaySignedIn(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-700"
+            />
+            Stay signed in
+          </label>
+
+          {slowWakeup && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
+              Waking up clinic database, please wait...
+            </div>
+          )}
 
           {error && (
             <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">

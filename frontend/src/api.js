@@ -1,7 +1,33 @@
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+const AUTH_TOKEN_KEY = 'aapka_clinic_auth_token';
 
 export function getApiUrl(path) {
   return `${API_BASE}${path}`;
+}
+
+export function getAuthToken() {
+  try {
+    return localStorage.getItem(AUTH_TOKEN_KEY) || sessionStorage.getItem(AUTH_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setAuthToken(token, persist = true) {
+  try {
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+    sessionStorage.removeItem(AUTH_TOKEN_KEY);
+    if (!token) return;
+    if (persist) localStorage.setItem(AUTH_TOKEN_KEY, token);
+    else sessionStorage.setItem(AUTH_TOKEN_KEY, token);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function authHeaders(extra = {}) {
+  const token = getAuthToken();
+  return token ? { ...extra, Authorization: `Bearer ${token}` } : extra;
 }
 
 async function parseJsonResponse(res, fallbackError) {
@@ -35,7 +61,7 @@ export async function bookToken(payload) {
 export async function updateToken(id, payload) {
   const res = await fetch(getApiUrl(`/api/tokens/${id}`), {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(payload),
   });
   return parseJsonResponse(res, 'Token update failed');
@@ -44,7 +70,7 @@ export async function updateToken(id, payload) {
 export async function advanceDoctorQueue(doctorId, action = 'next') {
   const res = await fetch(getApiUrl('/api/doctor/next'), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ doctorId, action }),
   });
   return parseJsonResponse(res, 'Failed to advance queue');
@@ -53,7 +79,7 @@ export async function advanceDoctorQueue(doctorId, action = 'next') {
 export async function addPatientVisit(patientId, payload) {
   const res = await fetch(getApiUrl(`/api/patients/${patientId}/visits`), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(payload),
   });
   return parseJsonResponse(res, 'Failed to add visit');
@@ -62,7 +88,7 @@ export async function addPatientVisit(patientId, payload) {
 export async function updateSettings(payload) {
   const res = await fetch(getApiUrl('/api/settings'), {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(payload),
   });
   return parseJsonResponse(res, 'Failed to update settings');
@@ -71,14 +97,17 @@ export async function updateSettings(payload) {
 export async function addDoctor(payload) {
   const res = await fetch(getApiUrl('/api/doctors'), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(payload),
   });
   return parseJsonResponse(res, 'Failed to add doctor');
 }
 
 export async function removeDoctor(id) {
-  const res = await fetch(getApiUrl(`/api/doctors/${id}`), { method: 'DELETE' });
+  const res = await fetch(getApiUrl(`/api/doctors/${id}`), {
+    method: 'DELETE',
+    headers: authHeaders(),
+  });
   return parseJsonResponse(res, 'Failed to remove doctor');
 }
 
@@ -93,4 +122,13 @@ export async function staffLogin(credentials, legacyPassword) {
     body: JSON.stringify(payload),
   });
   return parseJsonResponse(res, 'Login failed');
+}
+
+export async function changePassword(currentPassword, newPassword) {
+  const res = await fetch(getApiUrl('/api/auth/change-password'), {
+    method: 'POST',
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+  return parseJsonResponse(res, 'Failed to change password');
 }

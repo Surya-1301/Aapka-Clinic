@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizeClinicData, normalizeDay, normalizeStatus } from '../shared/dataNormalization.js';
 import { AzureSqlStore, isAzureSqlConfigured } from './azureSqlStore.js';
+import { hashPassword, verifyPassword } from './auth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, 'data');
@@ -333,6 +334,19 @@ class ClinicStore {
       return this.data.staff.find((s) => s.email?.toLowerCase() === cleanEmail) || null;
     }
     return this.data.staff.find((s) => s.phone === phone) || null;
+  }
+
+  updateStaffPassword(staffId, currentPassword, newPassword) {
+    if (!newPassword || String(newPassword).length < 4) {
+      throw new Error('New password must be at least 4 characters.');
+    }
+    const member = this.data.staff.find((s) => s.id === staffId);
+    if (!member) throw new Error('Staff account not found.');
+    if (!verifyPassword(currentPassword, member.passwordHash || null)) {
+      throw new Error('Current password is incorrect.');
+    }
+    member.passwordHash = hashPassword(newPassword);
+    this.save();
   }
 
   getStorageMetrics() {

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sql from 'mssql';
 import { normalizeDay, normalizeRole, normalizeStatus } from '../shared/dataNormalization.js';
+import { hashPassword, verifyPassword } from './auth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SCHEMA_FILE = path.join(__dirname, 'schema.sql');
@@ -189,6 +190,9 @@ export class AzureSqlStore {
   async ensureSchemaAndSeed(shardId, pool) {
     const schemaSql = fs.readFileSync(SCHEMA_FILE, 'utf-8');
     await pool.request().batch(schemaSql);
+    await pool
+      .request()
+      .batch("IF COL_LENGTH('dbo.staff', 'password_hash') IS NULL ALTER TABLE dbo.staff ADD password_hash NVARCHAR(255) NULL;");
 
     if (shardId !== this.getPrimaryShardId()) return;
 
@@ -252,8 +256,9 @@ export class AzureSqlStore {
         .input('email', sql.NVarChar(255), member.email)
         .input('role', sql.NVarChar(64), member.role)
         .input('doctorId', sql.NVarChar(64), member.doctorId)
+        .input('passwordHash', sql.NVarChar(255), hashPassword('1234'))
         .query(
-          'INSERT INTO dbo.staff (id, name, phone, email, role, doctor_id) VALUES (@id, @name, @phone, @email, @role, @doctorId)'
+          'INSERT INTO dbo.staff (id, name, phone, email, role, doctor_id, password_hash) VALUES (@id, @name, @phone, @email, @role, @doctorId, @passwordHash)'
         );
     }
   }
@@ -520,6 +525,7 @@ export class AzureSqlStore {
             email: row.email,
             role: normalizeRole(row.role),
             doctorId: row.doctor_id || undefined,
+            passwordHash: row.password_hash || null,
           }
         : null;
     }
@@ -537,8 +543,31 @@ export class AzureSqlStore {
           email: row.email,
           role: normalizeRole(row.role),
           doctorId: row.doctor_id || undefined,
+          passwordHash: row.password_hash || null,
         }
       : null;
+  }
+
+  async updateStaffPassword(staffId, currentPassword, newPassword) {
+    if (!newPassword || String(newPassword).length < 4) {
+      throw new Error('New password must be at least 4 characters.');
+    }
+    const primaryPool = await this.getPool(this.getPrimaryShardId());
+    const res = await primaryPool
+      .request()
+      .input('id', sql.NVarChar(64), staffId)
+      .query('SELECT TOP 1 * FROM dbo.staff WHERE id = @id');
+    const row = res.recordset[0];
+    if (!row) throw new Error('Staff account not found.');
+    if (!verifyPassword(currentPassword, row.password_hash || null)) {
+      throw new Error('Current password is incorrect.');
+    }
+    const nextHash = hashPassword(newPassword);
+    await primaryPool
+      .request()
+      .input('id', sql.NVarChar(64), staffId)
+      .input('passwordHash', sql.NVarChar(255), nextHash)
+      .query('UPDATE dbo.staff SET password_hash = @passwordHash WHERE id = @id');
   }
 
   async bookToken({ name, phone, doctorId, clinicId, day = 'today', source = 'online' }) {
