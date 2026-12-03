@@ -433,6 +433,47 @@ class ClinicStore {
     this.save();
   }
 
+  updateStaffAccount(staffId, { name, email, phone, role }) {
+    const target = this.data.staff.find((s) => s.id === staffId);
+    if (!target) throw new Error('Staff account not found.');
+
+    const nextName = typeof name === 'string' && name.trim() ? name.trim() : target.name;
+    const nextEmail = typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : target.email;
+    const nextPhone = phone !== undefined ? String(phone).replace(/\D/g, '').slice(-10) : target.phone;
+    const nextRole = role !== undefined ? normalizeRole(role) : normalizeRole(target.role);
+
+    if (!nextEmail.includes('@')) throw new Error('Valid email is required.');
+    if (nextPhone.length < 10) throw new Error('Valid 10-digit phone number is required.');
+    if (!['reception', 'doctor', 'clinic_admin'].includes(nextRole)) {
+      throw new Error('Invalid staff role.');
+    }
+
+    const adminCount = this.data.staff.filter((s) => normalizeRole(s.role) === 'clinic_admin').length;
+    if (normalizeRole(target.role) === 'clinic_admin' && nextRole !== 'clinic_admin' && adminCount <= 1) {
+      throw new Error('At least one Clinic Admin account must remain.');
+    }
+
+    const duplicate = this.data.staff.find(
+      (s) => s.id !== staffId && (s.email?.toLowerCase() === nextEmail || s.phone === nextPhone)
+    );
+    if (duplicate) {
+      throw new Error('Another staff account already uses this email or phone.');
+    }
+
+    target.name = nextName;
+    target.email = nextEmail;
+    target.phone = nextPhone;
+    target.role = nextRole;
+    if (nextRole === 'doctor') {
+      target.doctorId = target.doctorId || 'doc-1';
+    } else {
+      delete target.doctorId;
+    }
+    this.save();
+    const { passwordHash: _ignored, ...safe } = target;
+    return safe;
+  }
+
   getStorageMetrics() {
     return [
       {

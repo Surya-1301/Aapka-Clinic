@@ -677,6 +677,58 @@ export class AzureSqlStore {
       .query('DELETE FROM dbo.staff WHERE id = @id');
   }
 
+  async updateStaffAccount(staffId, { name, email, phone, role }) {
+    const primaryPool = await this.getPool(this.getPrimaryShardId());
+    const allRes = await primaryPool.request().query('SELECT id, name, phone, email, role, doctor_id FROM dbo.staff');
+    const target = allRes.recordset.find((r) => r.id === staffId);
+    if (!target) throw new Error('Staff account not found.');
+
+    const nextName = typeof name === 'string' && name.trim() ? name.trim() : target.name;
+    const nextEmail = typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : target.email;
+    const nextPhone = phone !== undefined ? String(phone).replace(/\D/g, '').slice(-10) : target.phone;
+    const nextRole = role !== undefined ? normalizeRole(role) : normalizeRole(target.role);
+
+    if (!nextEmail.includes('@')) throw new Error('Valid email is required.');
+    if (nextPhone.length < 10) throw new Error('Valid 10-digit phone number is required.');
+    if (!['reception', 'doctor', 'clinic_admin'].includes(nextRole)) {
+      throw new Error('Invalid staff role.');
+    }
+
+    const adminCount = allRes.recordset.filter((r) => normalizeRole(r.role) === 'clinic_admin').length;
+    if (normalizeRole(target.role) === 'clinic_admin' && nextRole !== 'clinic_admin' && adminCount <= 1) {
+      throw new Error('At least one Clinic Admin account must remain.');
+    }
+
+    const duplicate = allRes.recordset.find(
+      (r) => r.id !== staffId && (r.email?.toLowerCase() === nextEmail || r.phone === nextPhone)
+    );
+    if (duplicate) {
+      throw new Error('Another staff account already uses this email or phone.');
+    }
+
+    const nextDoctorId = nextRole === 'doctor' ? target.doctor_id || 'doc-1' : null;
+    await primaryPool
+      .request()
+      .input('id', sql.NVarChar(64), staffId)
+      .input('name', sql.NVarChar(200), nextName)
+      .input('email', sql.NVarChar(255), nextEmail)
+      .input('phone', sql.NVarChar(32), nextPhone)
+      .input('role', sql.NVarChar(64), nextRole)
+      .input('doctorId', sql.NVarChar(64), nextDoctorId)
+      .query(
+        'UPDATE dbo.staff SET name = @name, email = @email, phone = @phone, role = @role, doctor_id = @doctorId WHERE id = @id'
+      );
+
+    return {
+      id: staffId,
+      name: nextName,
+      email: nextEmail,
+      phone: nextPhone,
+      role: nextRole,
+      doctorId: nextDoctorId || undefined,
+    };
+  }
+
   async bookToken({ name, phone, doctorId, clinicId, day = 'today', source = 'online' }) {
     const normalizedDay = normalizeDay(day);
     const snapshot = await this.getSnapshot();

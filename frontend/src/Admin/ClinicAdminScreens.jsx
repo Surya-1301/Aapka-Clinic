@@ -23,6 +23,7 @@ import {
   changePassword,
   fetchStaff,
   createStaffAccount,
+  updateStaffAccount,
   resetStaffPassword,
   deleteStaffAccount,
 } from '../api.js';
@@ -186,6 +187,11 @@ export function SettingsScreen({ state, staffUser, onNotify }) {
   const [staffPwd, setStaffPwd] = useState('');
   const [resetTargetId, setResetTargetId] = useState(null);
   const [resetPwd, setResetPwd] = useState('');
+  const [editingStaffId, setEditingStaffId] = useState(null);
+  const [editStaffName, setEditStaffName] = useState('');
+  const [editStaffEmail, setEditStaffEmail] = useState('');
+  const [editStaffPhone, setEditStaffPhone] = useState('');
+  const [editStaffRole, setEditStaffRole] = useState('reception');
 
   useEffect(() => {
     fetchStaff()
@@ -236,7 +242,36 @@ export function SettingsScreen({ state, staffUser, onNotify }) {
         setResetTargetId(null);
         setResetPwd('');
       }
+      if (editingStaffId === member.id) {
+        setEditingStaffId(null);
+      }
       onNotify(`${member.name} deleted permanently.`);
+    } catch (err) {
+      onNotify(err.message);
+    }
+  }
+
+  function startEditStaff(member) {
+    setEditingStaffId(member.id);
+    setEditStaffName(member.name || '');
+    setEditStaffEmail(member.email || '');
+    setEditStaffPhone(member.phone || '');
+    setEditStaffRole(member.role || 'reception');
+    setResetTargetId(null);
+  }
+
+  async function handleSaveStaff(e, member) {
+    e.preventDefault();
+    try {
+      const updated = await updateStaffAccount(member.id, {
+        name: editStaffName,
+        email: editStaffEmail,
+        phone: editStaffPhone,
+        role: editStaffRole,
+      });
+      setStaffList((prev) => prev.map((item) => (item.id === member.id ? updated : item)));
+      setEditingStaffId(null);
+      onNotify(`${updated.name} updated.`);
     } catch (err) {
       onNotify(err.message);
     }
@@ -621,11 +656,23 @@ export function SettingsScreen({ state, staffUser, onNotify }) {
                       type="button"
                       onClick={() => {
                         setResetTargetId(resetTargetId === member.id ? null : member.id);
+                        setEditingStaffId(null);
                         setResetPwd('');
                       }}
                       className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
                     >
                       Reset password
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Edit ${member.name}`}
+                      title="Edit staff"
+                      onClick={() =>
+                        editingStaffId === member.id ? setEditingStaffId(null) : startEditStaff(member)
+                      }
+                      className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
                     </button>
                     {member.id !== staffUser?.id && (
                       <button
@@ -640,6 +687,64 @@ export function SettingsScreen({ state, staffUser, onNotify }) {
                     )}
                   </div>
                 </div>
+                {editingStaffId === member.id && (
+                  <form
+                    onSubmit={(e) => handleSaveStaff(e, member)}
+                    className="mt-2.5 space-y-2 border-t border-slate-200 pt-2.5"
+                  >
+                    <input
+                      type="text"
+                      required
+                      value={editStaffName}
+                      onChange={(e) => setEditStaffName(e.target.value)}
+                      placeholder="Full name"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                    />
+                    <input
+                      type="email"
+                      required
+                      value={editStaffEmail}
+                      onChange={(e) => setEditStaffEmail(e.target.value)}
+                      placeholder="Email address"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="tel"
+                        maxLength={10}
+                        required
+                        value={editStaffPhone}
+                        onChange={(e) => setEditStaffPhone(e.target.value.replace(/\D/g, ''))}
+                        placeholder="10-digit mobile"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                      />
+                      <select
+                        value={editStaffRole}
+                        onChange={(e) => setEditStaffRole(e.target.value)}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800"
+                      >
+                        <option value="reception">Reception</option>
+                        <option value="doctor">Doctor</option>
+                        <option value="clinic_admin">Clinic Admin</option>
+                      </select>
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingStaffId(null)}
+                        className="rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-200/70"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-700"
+                      >
+                        <Check className="h-3.5 w-3.5" /> Save
+                      </button>
+                    </div>
+                  </form>
+                )}
                 {resetTargetId === member.id && (
                   <form
                     onSubmit={(e) => handleResetStaffPassword(e, member)}

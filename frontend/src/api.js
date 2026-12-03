@@ -174,3 +174,12 @@ export async function deleteStaffAccount(staffId) {
   });
   return parseJsonResponse(res, 'Failed to delete staff account');
 }
+
+export async function updateStaffAccount(staffId, payload) {
+  const res = await fetch(getApiUrl(`/api/staff/${staffId}`), {
+    method: 'PATCH',
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(payload),
+  });
+  return parseJsonResponse(res, 'Failed to update staff account');
+}
