@@ -132,3 +132,28 @@ export async function changePassword(currentPassword, newPassword) {
   });
   return parseJsonResponse(res, 'Failed to change password');
 }
+
+export async function fetchStaff() {
+  const res = await fetch(getApiUrl('/api/staff'), {
+    headers: authHeaders(),
+  });
+  return parseJsonResponse(res, 'Failed to load staff accounts');
+}
+
+export async function createStaffAccount(payload) {
+  const res = await fetch(getApiUrl('/api/staff'), {
+    method: 'POST',
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(payload),
+  });
+  return parseJsonResponse(res, 'Failed to create staff account');
+}
+
+export async function resetStaffPassword(staffId, newPassword) {
+  const res = await fetch(getApiUrl(`/api/staff/${staffId}/reset-password`), {
+    method: 'POST',
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ newPassword }),
+  });
+  return parseJsonResponse(res, 'Failed to reset password');
+}

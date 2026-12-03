@@ -62,8 +62,9 @@ function createInitialData() {
         id: 'staff-3',
         name: 'Clinic Admin',
         phone: '9876543212',
-        email: 'admin@aapkaclinic.com',
+        email: 'vmazedaar@gmail.com',
         role: 'clinic_admin',
+        passwordHash: hashPassword('Rebel_0102'),
       },
     ],
     patients: [],
@@ -345,6 +346,54 @@ class ClinicStore {
     if (!verifyPassword(currentPassword, member.passwordHash || null)) {
       throw new Error('Current password is incorrect.');
     }
+    member.passwordHash = hashPassword(newPassword);
+    this.save();
+  }
+
+  listStaff() {
+    return this.data.staff.map(({ passwordHash: _ignored, ...safe }) => safe);
+  }
+
+  createStaffAccount({ name, email, phone, role, password, doctorId = null }) {
+    const cleanName = String(name || '').trim();
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
+    const normalizedRole = normalizeRole(role);
+    if (!cleanName) throw new Error('Name is required.');
+    if (!cleanEmail.includes('@')) throw new Error('Valid email is required.');
+    if (cleanPhone.length < 10) throw new Error('Valid 10-digit phone number is required.');
+    if (!['reception', 'doctor', 'clinic_admin'].includes(normalizedRole)) {
+      throw new Error('Invalid staff role.');
+    }
+    if (!password || String(password).length < 4) {
+      throw new Error('Password must be at least 4 characters.');
+    }
+    const exists = this.data.staff.some(
+      (s) => s.email?.toLowerCase() === cleanEmail || s.phone === cleanPhone
+    );
+    if (exists) throw new Error('A staff account with this email or phone already exists.');
+
+    const member = {
+      id: `staff-${Date.now()}`,
+      name: cleanName,
+      phone: cleanPhone,
+      email: cleanEmail,
+      role: normalizedRole,
+      ...(normalizedRole === 'doctor' ? { doctorId: doctorId || 'doc-1' } : {}),
+      passwordHash: hashPassword(password),
+    };
+    this.data.staff.push(member);
+    this.save();
+    const { passwordHash: _ignored, ...safe } = member;
+    return safe;
+  }
+
+  resetStaffPassword(staffId, newPassword) {
+    if (!newPassword || String(newPassword).length < 4) {
+      throw new Error('New password must be at least 4 characters.');
+    }
+    const member = this.data.staff.find((s) => s.id === staffId);
+    if (!member) throw new Error('Staff account not found.');
     member.passwordHash = hashPassword(newPassword);
     this.save();
   }

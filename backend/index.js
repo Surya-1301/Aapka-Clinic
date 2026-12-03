@@ -247,11 +247,41 @@ app.post('/api/auth/login', async (req, res) => {
   }
 });
 
-// Change password for signed-in staff
-app.post('/api/auth/change-password', requireAuth(), async (req, res) => {
+// Change own password (admin only)
+app.post('/api/auth/change-password', requireAuth(['clinic_admin']), async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body || {};
     await store.updateStaffPassword(req.authUser.sub, currentPassword, newPassword);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// List staff accounts (admin only)
+app.get('/api/staff', requireAuth(['clinic_admin']), async (_req, res) => {
+  try {
+    res.json(await store.listStaff());
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Create new staff account (admin only)
+app.post('/api/staff', requireAuth(['clinic_admin']), async (req, res) => {
+  try {
+    const member = await store.createStaffAccount(req.body || {});
+    res.status(201).json(member);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// Reset any staff member's password (admin only)
+app.post('/api/staff/:id/reset-password', requireAuth(['clinic_admin']), async (req, res) => {
+  try {
+    const { newPassword } = req.body || {};
+    await store.resetStaffPassword(req.params.id, newPassword);
     res.json({ ok: true });
   } catch (err) {
     res.status(400).json({ error: err.message });

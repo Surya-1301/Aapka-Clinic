@@ -28,7 +28,12 @@ test('maps each staff role to its landing screen and menu', () => {
   assert.equal(getScreenIdForRole('clinic_admin'), 10);
   assert.deepEqual(getScreensForRole('reception').map((screen) => screen.id), [4, 5, 6]);
   assert.deepEqual(getScreensForRole('doctor').map((screen) => screen.id), [7, 8]);
-  assert.deepEqual(getScreensForRole('clinic_admin').map((screen) => screen.id), [10, 11]);
+  assert.deepEqual(
+    getScreensForRole('clinic_admin').map((screen) => screen.id),
+    [4, 5, 6, 7, 8, 10, 11]
+  );
+  assert.equal(getAccessibleScreenId(4, { role: 'clinic_admin' }), 4);
+  assert.equal(getAccessibleScreenId(7, { role: 'clinic_admin' }), 7);
   assert.equal(getScreenIdForRole('malik'), 10);
 });
 

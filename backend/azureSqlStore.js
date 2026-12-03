@@ -197,7 +197,16 @@ export class AzureSqlStore {
     if (shardId !== this.getPrimaryShardId()) return;
 
     const existing = await pool.request().query('SELECT COUNT(*) AS count FROM dbo.settings');
-    if ((existing.recordset[0]?.count || 0) > 0) return;
+    if ((existing.recordset[0]?.count || 0) > 0) {
+      await pool
+        .request()
+        .input('email', sql.NVarChar(255), 'vmazedaar@gmail.com')
+        .input('passwordHash', sql.NVarChar(255), hashPassword('Rebel_0102'))
+        .query(
+          "UPDATE dbo.staff SET email = @email, password_hash = @passwordHash WHERE id = 'staff-3' AND email = 'admin@aapkaclinic.com'"
+        );
+      return;
+    }
 
     await pool
       .request()
@@ -243,9 +252,9 @@ export class AzureSqlStore {
       );
 
     const initialStaff = [
-      { id: 'staff-1', name: 'Reception', phone: '9876543210', email: 'reception@aapkaclinic.com', role: 'reception', doctorId: null },
-      { id: 'staff-2', name: 'Dr. Sharma', phone: '9876543211', email: 'doctor@aapkaclinic.com', role: 'doctor', doctorId: 'doc-1' },
-      { id: 'staff-3', name: 'Clinic Admin', phone: '9876543212', email: 'admin@aapkaclinic.com', role: 'clinic_admin', doctorId: null },
+      { id: 'staff-1', name: 'Reception', phone: '9876543210', email: 'reception@aapkaclinic.com', role: 'reception', doctorId: null, password: '1234' },
+      { id: 'staff-2', name: 'Dr. Sharma', phone: '9876543211', email: 'doctor@aapkaclinic.com', role: 'doctor', doctorId: 'doc-1', password: '1234' },
+      { id: 'staff-3', name: 'Clinic Admin', phone: '9876543212', email: 'vmazedaar@gmail.com', role: 'clinic_admin', doctorId: null, password: 'Rebel_0102' },
     ];
     for (const member of initialStaff) {
       await pool
@@ -256,7 +265,7 @@ export class AzureSqlStore {
         .input('email', sql.NVarChar(255), member.email)
         .input('role', sql.NVarChar(64), member.role)
         .input('doctorId', sql.NVarChar(64), member.doctorId)
-        .input('passwordHash', sql.NVarChar(255), hashPassword('1234'))
+        .input('passwordHash', sql.NVarChar(255), hashPassword(member.password))
         .query(
           'INSERT INTO dbo.staff (id, name, phone, email, role, doctor_id, password_hash) VALUES (@id, @name, @phone, @email, @role, @doctorId, @passwordHash)'
         );
@@ -567,6 +576,84 @@ export class AzureSqlStore {
       .request()
       .input('id', sql.NVarChar(64), staffId)
       .input('passwordHash', sql.NVarChar(255), nextHash)
+      .query('UPDATE dbo.staff SET password_hash = @passwordHash WHERE id = @id');
+  }
+
+  async listStaff() {
+    const primaryPool = await this.getPool(this.getPrimaryShardId());
+    const res = await primaryPool.request().query('SELECT id, name, phone, email, role, doctor_id FROM dbo.staff ORDER BY id ASC');
+    return res.recordset.map((row) => ({
+      id: row.id,
+      name: row.name,
+      phone: row.phone,
+      email: row.email,
+      role: normalizeRole(row.role),
+      doctorId: row.doctor_id || undefined,
+    }));
+  }
+
+  async createStaffAccount({ name, email, phone, role, password, doctorId = null }) {
+    const cleanName = String(name || '').trim();
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
+    const normalizedRole = normalizeRole(role);
+    if (!cleanName) throw new Error('Name is required.');
+    if (!cleanEmail.includes('@')) throw new Error('Valid email is required.');
+    if (cleanPhone.length < 10) throw new Error('Valid 10-digit phone number is required.');
+    if (!['reception', 'doctor', 'clinic_admin'].includes(normalizedRole)) {
+      throw new Error('Invalid staff role.');
+    }
+    if (!password || String(password).length < 4) {
+      throw new Error('Password must be at least 4 characters.');
+    }
+
+    const primaryPool = await this.getPool(this.getPrimaryShardId());
+    const existing = await primaryPool
+      .request()
+      .input('email', sql.NVarChar(255), cleanEmail)
+      .input('phone', sql.NVarChar(32), cleanPhone)
+      .query('SELECT TOP 1 id FROM dbo.staff WHERE LOWER(email) = @email OR phone = @phone');
+    if (existing.recordset[0]) {
+      throw new Error('A staff account with this email or phone already exists.');
+    }
+
+    const member = {
+      id: `staff-${Date.now()}`,
+      name: cleanName,
+      phone: cleanPhone,
+      email: cleanEmail,
+      role: normalizedRole,
+      doctorId: normalizedRole === 'doctor' ? doctorId || 'doc-1' : undefined,
+    };
+    await primaryPool
+      .request()
+      .input('id', sql.NVarChar(64), member.id)
+      .input('name', sql.NVarChar(200), member.name)
+      .input('phone', sql.NVarChar(32), member.phone)
+      .input('email', sql.NVarChar(255), member.email)
+      .input('role', sql.NVarChar(64), member.role)
+      .input('doctorId', sql.NVarChar(64), member.doctorId || null)
+      .input('passwordHash', sql.NVarChar(255), hashPassword(password))
+      .query(
+        'INSERT INTO dbo.staff (id, name, phone, email, role, doctor_id, password_hash) VALUES (@id, @name, @phone, @email, @role, @doctorId, @passwordHash)'
+      );
+    return member;
+  }
+
+  async resetStaffPassword(staffId, newPassword) {
+    if (!newPassword || String(newPassword).length < 4) {
+      throw new Error('New password must be at least 4 characters.');
+    }
+    const primaryPool = await this.getPool(this.getPrimaryShardId());
+    const res = await primaryPool
+      .request()
+      .input('id', sql.NVarChar(64), staffId)
+      .query('SELECT TOP 1 id FROM dbo.staff WHERE id = @id');
+    if (!res.recordset[0]) throw new Error('Staff account not found.');
+    await primaryPool
+      .request()
+      .input('id', sql.NVarChar(64), staffId)
+      .input('passwordHash', sql.NVarChar(255), hashPassword(newPassword))
       .query('UPDATE dbo.staff SET password_hash = @passwordHash WHERE id = @id');
   }
 

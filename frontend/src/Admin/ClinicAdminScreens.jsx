@@ -13,7 +13,16 @@ import {
   Lock,
   User,
 } from 'lucide-react';
-import { updateSettings, addDoctor, removeDoctor, staffLogin, changePassword } from '../api.js';
+import {
+  updateSettings,
+  addDoctor,
+  removeDoctor,
+  staffLogin,
+  changePassword,
+  fetchStaff,
+  createStaffAccount,
+  resetStaffPassword,
+} from '../api.js';
 import { getDayLabel, getStatusLabel } from '../displayText.js';
 
 const STAFF_ROLE_LABELS = {
@@ -159,6 +168,57 @@ export function SettingsScreen({ state, onNotify }) {
   const [currentPwd, setCurrentPwd] = useState('');
   const [newPwd, setNewPwd] = useState('');
   const [changingPwd, setChangingPwd] = useState(false);
+
+  const [staffList, setStaffList] = useState([]);
+  const [showAddStaff, setShowAddStaff] = useState(false);
+  const [staffName, setStaffName] = useState('');
+  const [staffEmail, setStaffEmail] = useState('');
+  const [staffPhone, setStaffPhone] = useState('');
+  const [staffRole, setStaffRole] = useState('reception');
+  const [staffPwd, setStaffPwd] = useState('');
+  const [resetTargetId, setResetTargetId] = useState(null);
+  const [resetPwd, setResetPwd] = useState('');
+
+  useEffect(() => {
+    fetchStaff()
+      .then((list) => setStaffList(list))
+      .catch(() => {});
+  }, []);
+
+  async function handleCreateStaff(e) {
+    e.preventDefault();
+    try {
+      const created = await createStaffAccount({
+        name: staffName,
+        email: staffEmail,
+        phone: staffPhone,
+        role: staffRole,
+        password: staffPwd,
+        doctorId: doctors[0]?.id,
+      });
+      setStaffList((prev) => [...prev, created]);
+      setStaffName('');
+      setStaffEmail('');
+      setStaffPhone('');
+      setStaffPwd('');
+      setShowAddStaff(false);
+      onNotify(`Staff account created for ${created.name}.`);
+    } catch (err) {
+      onNotify(err.message);
+    }
+  }
+
+  async function handleResetStaffPassword(e, member) {
+    e.preventDefault();
+    try {
+      await resetStaffPassword(member.id, resetPwd);
+      setResetTargetId(null);
+      setResetPwd('');
+      onNotify(`Password reset for ${member.name}.`);
+    } catch (err) {
+      onNotify(err.message);
+    }
+  }
 
   async function handleChangePassword(e) {
     e.preventDefault();
@@ -405,6 +465,129 @@ export function SettingsScreen({ state, onNotify }) {
                 className="w-full rounded-lg bg-emerald-600 py-1.5 text-xs font-bold text-white"
               >
                 Add Doctor
+              </button>
+            </form>
+          )}
+        </div>
+
+        {/* Staff Accounts (Admin Only) */}
+        <div className="py-4">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-semibold text-slate-800">Staff accounts</span>
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-bold text-emerald-600">{staffList.length}</span>
+              <button
+                type="button"
+                onClick={() => setShowAddStaff(!showAddStaff)}
+                className="rounded-lg bg-emerald-50 p-1 text-emerald-700 hover:bg-emerald-100"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-3 space-y-2">
+            {staffList.map((member) => (
+              <div key={member.id} className="rounded-xl bg-slate-50 px-3 py-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate font-bold text-slate-800">
+                      {member.name} ·{' '}
+                      <span className="font-semibold text-emerald-700">
+                        {STAFF_ROLE_LABELS[member.role] || member.role}
+                      </span>
+                    </p>
+                    <p className="truncate text-slate-500">
+                      {member.email} · +91 {member.phone}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetTargetId(resetTargetId === member.id ? null : member.id);
+                      setResetPwd('');
+                    }}
+                    className="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    Reset password
+                  </button>
+                </div>
+                {resetTargetId === member.id && (
+                  <form
+                    onSubmit={(e) => handleResetStaffPassword(e, member)}
+                    className="mt-2 flex gap-2"
+                  >
+                    <input
+                      type="password"
+                      minLength={4}
+                      required
+                      value={resetPwd}
+                      onChange={(e) => setResetPwd(e.target.value)}
+                      placeholder="New password (min 4 chars)"
+                      className="flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs focus:border-emerald-600 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-700"
+                    >
+                      Save
+                    </button>
+                  </form>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {showAddStaff && (
+            <form onSubmit={handleCreateStaff} className="mt-3 space-y-2 rounded-xl border border-slate-200 p-3">
+              <input
+                type="text"
+                required
+                value={staffName}
+                onChange={(e) => setStaffName(e.target.value)}
+                placeholder="Full name"
+                className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+              />
+              <input
+                type="email"
+                required
+                value={staffEmail}
+                onChange={(e) => setStaffEmail(e.target.value)}
+                placeholder="Email address"
+                className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+              />
+              <input
+                type="tel"
+                maxLength={10}
+                required
+                value={staffPhone}
+                onChange={(e) => setStaffPhone(e.target.value.replace(/\D/g, ''))}
+                placeholder="10-digit mobile number"
+                className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+              />
+              <select
+                value={staffRole}
+                onChange={(e) => setStaffRole(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800"
+              >
+                <option value="reception">Reception</option>
+                <option value="doctor">Doctor</option>
+                <option value="clinic_admin">Clinic Admin</option>
+              </select>
+              <input
+                type="password"
+                minLength={4}
+                required
+                value={staffPwd}
+                onChange={(e) => setStaffPwd(e.target.value)}
+                placeholder="Initial password (min 4 chars)"
+                className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+              />
+              <button
+                type="submit"
+                className="w-full rounded-lg bg-emerald-600 py-1.5 text-xs font-bold text-white"
+              >
+                Create Staff Account
               </button>
             </form>
           )}
