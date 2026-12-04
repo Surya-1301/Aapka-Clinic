@@ -423,7 +423,7 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify })
           <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Clinic management</h2>
           <p className="mt-2 text-sm text-slate-500">Select a clinic from your owner dashboard to manage its identity and access.</p>
         </div>
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="hidden grid gap-4 lg:grid-cols-2">
           {(state.clinics || []).map((clinic) => (
             <div key={clinic.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex items-start justify-between gap-3"><div><h3 className="font-bold text-slate-900">{clinic.name}</h3><p className="mt-1 text-xs text-slate-500">{clinic.specialty}</p></div><span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold text-emerald-700">{clinic.onlineTokenEnabled ? 'Online' : 'Offline'}</span></div>
