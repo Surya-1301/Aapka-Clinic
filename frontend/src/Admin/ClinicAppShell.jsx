@@ -40,8 +40,10 @@ export default function ClinicAppShell({
   staffUser,
   activeScreen,
   patients = [],
+  clinics = [],
   onSelectPatient,
   onNavigate,
+  onSelectClinic,
   onLogout,
   children,
 }) {
@@ -69,6 +71,9 @@ export default function ClinicAppShell({
             String(p.phone || '').includes(trimmedQuery)
         )
         .slice(0, 6)
+    : [];
+  const matchingClinics = role === 'owner'
+    ? clinics.filter((clinic) => `${clinic.name} ${clinic.id}`.toLowerCase().includes(trimmedQuery)).slice(0, 6)
     : [];
 
   useEffect(() => {
@@ -225,7 +230,7 @@ export default function ClinicAppShell({
               <Search className="mr-2 h-4 w-4 shrink-0 text-slate-400" />
               <input
                 type="search"
-                aria-label="Search patients"
+                aria-label={role === 'owner' ? 'Search clinics' : 'Search patients'}
                 value={searchQuery}
                 onFocus={() => setSearchOpen(true)}
                 onChange={(e) => {
@@ -235,7 +240,7 @@ export default function ClinicAppShell({
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') setSearchOpen(false);
                 }}
-                placeholder="Search patients..."
+                placeholder={role === 'owner' ? 'Search clinics...' : 'Search patients...'}
                 className="w-full bg-transparent text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none sm:text-sm"
               />
               {searchQuery && (
@@ -255,18 +260,18 @@ export default function ClinicAppShell({
 
             {searchOpen && trimmedQuery && (
               <div className="absolute right-0 top-full z-30 mt-2 w-72 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl sm:w-80">
-                {matchingPatients.length === 0 ? (
+                {(role === 'owner' ? matchingClinics.length === 0 : matchingPatients.length === 0) ? (
                   <p className="px-4 py-4 text-center text-xs font-medium text-slate-500">
-                    No patients found.
+                    {role === 'owner' ? 'No clinics found.' : 'No patients found.'}
                   </p>
                 ) : (
                   <div className="divide-y divide-slate-100">
-                    {matchingPatients.map((patient) => (
+                    {(role === 'owner' ? matchingClinics : matchingPatients).map((item) => (
                       <button
-                        key={patient.id}
+                        key={item.id}
                         type="button"
                         onClick={() => {
-                          onSelectPatient?.(patient);
+                          role === 'owner' ? onSelectClinic?.(item.id) : onSelectPatient?.(item);
                           setSearchQuery('');
                           setSearchOpen(false);
                         }}
@@ -278,11 +283,10 @@ export default function ClinicAppShell({
                           </div>
                           <div className="min-w-0">
                             <p className="truncate text-xs font-bold text-slate-900">
-                              {patient.name}
+                              {item.name}
                             </p>
                             <p className="truncate text-[11px] text-slate-500">
-                              +91 {patient.phone} · {patient.visits?.length || 0}{' '}
-                              {(patient.visits?.length || 0) === 1 ? 'visit' : 'visits'}
+                              {role === 'owner' ? item.id : `+91 ${item.phone}`}
                             </p>
                           </div>
                         </div>
