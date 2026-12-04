@@ -4,5 +4,10 @@
   "webDir": "frontend/dist-patient",
   "server": {
     "androidScheme": "https"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable"
+    }
   }
 }

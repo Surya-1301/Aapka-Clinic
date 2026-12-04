@@ -350,7 +350,7 @@ export default function App() {
       ) : (
         <main
           className={`min-h-screen bg-gradient-to-br from-slate-100 via-slate-50 to-emerald-50/40 p-0 sm:px-4 sm:py-8 ${
-            IS_PATIENT_APP ? 'pb-16 sm:pb-8' : ''
+            IS_PATIENT_APP ? 'pb-12 sm:pb-8' : ''
           } ${
             currentScreenId === 12 ? 'sm:flex sm:items-center sm:justify-center' : ''
           }`}
@@ -374,7 +374,7 @@ export default function App() {
                 key={id}
                 type="button"
                 onClick={() => setActiveScreen(id)}
-                className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold transition ${
+                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-semibold transition ${
                   active ? 'text-emerald-700' : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
