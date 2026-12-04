@@ -187,6 +187,11 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify })
   const [currentPwd, setCurrentPwd] = useState('');
   const [newPwd, setNewPwd] = useState('');
   const [changingPwd, setChangingPwd] = useState(false);
+  const [editingOwnerProfile, setEditingOwnerProfile] = useState(false);
+  const [ownerName, setOwnerName] = useState(staffUser?.name || '');
+  const [ownerEmail, setOwnerEmail] = useState(staffUser?.email || '');
+  const [ownerPhone, setOwnerPhone] = useState(staffUser?.phone || '');
+  const [savingOwnerProfile, setSavingOwnerProfile] = useState(false);
 
   const [staffList, setStaffList] = useState([]);
   const [showAddStaff, setShowAddStaff] = useState(false);
@@ -385,6 +390,26 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify })
     }
   }
 
+  async function handleSaveOwnerProfile(e) {
+    e.preventDefault();
+    if (!staffUser?.id) return;
+    setSavingOwnerProfile(true);
+    try {
+      const updated = await updateStaffAccount(staffUser.id, {
+        name: ownerName,
+        email: ownerEmail,
+        phone: ownerPhone,
+      });
+      Object.assign(staffUser, updated);
+      setEditingOwnerProfile(false);
+      onNotify('Owner profile updated.');
+    } catch (err) {
+      onNotify(err.message);
+    } finally {
+      setSavingOwnerProfile(false);
+    }
+  }
+
   if (staffUser?.role === 'owner') {
     return (
       <div className="w-full flex-1 space-y-5 bg-slate-50 sm:flex-none sm:rounded-2xl">
@@ -404,7 +429,13 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify })
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-400">Owner account</p>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><div><p className="font-bold text-slate-900">{staffUser.name}</p><p className="text-sm text-slate-500">{staffUser.email || staffUser.phone}</p></div><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">Full owner access</span></div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><div><p className="font-bold text-slate-900">{staffUser.name}</p><p className="text-sm text-slate-500">{staffUser.email || staffUser.phone}</p></div><div className="flex items-center gap-2"><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">Full owner access</span><button type="button" onClick={() => setEditingOwnerProfile((value) => !value)} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:border-emerald-400 hover:text-emerald-700">{editingOwnerProfile ? 'Cancel' : 'Edit profile'}</button></div></div>
+          {editingOwnerProfile && <form onSubmit={handleSaveOwnerProfile} className="mt-5 grid gap-2 sm:grid-cols-3">
+            <input required value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Full name" className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
+            <input required type="email" value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} placeholder="Email" className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
+            <input required value={ownerPhone} onChange={(e) => setOwnerPhone(e.target.value)} placeholder="Phone number" className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
+            <button type="submit" disabled={savingOwnerProfile} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60 sm:col-span-3">{savingOwnerProfile ? 'Saving…' : 'Save profile'}</button>
+          </form>}
           <form onSubmit={handleChangePassword} className="mt-5 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
             <input type="password" required value={currentPwd} onChange={(e) => setCurrentPwd(e.target.value)} placeholder="Current password" className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
             <input type="password" required minLength={4} value={newPwd} onChange={(e) => setNewPwd(e.target.value)} placeholder="New password" className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
