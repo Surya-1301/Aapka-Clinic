@@ -432,6 +432,15 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify })
           ))}
           <button type="button" className="min-h-44 rounded-2xl border-2 border-dashed border-slate-300 bg-white text-sm font-bold text-slate-500 hover:border-emerald-400 hover:text-emerald-700">+ Register new clinic</button>
         </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-400">Owner account</p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><div><p className="font-bold text-slate-900">{staffUser.name}</p><p className="text-sm text-slate-500">{staffUser.email || staffUser.phone}</p></div><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">Full owner access</span></div>
+          <form onSubmit={handleChangePassword} className="mt-5 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+            <input type="password" required value={currentPwd} onChange={(e) => setCurrentPwd(e.target.value)} placeholder="Current password" className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
+            <input type="password" required minLength={4} value={newPwd} onChange={(e) => setNewPwd(e.target.value)} placeholder="New password" className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
+            <button type="submit" disabled={changingPwd} className="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-60">{changingPwd ? 'Saving…' : 'Change password'}</button>
+          </form>
+        </div>
       </div>
     );
   }
