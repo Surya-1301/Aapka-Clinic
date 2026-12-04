@@ -415,6 +415,27 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify })
     }
   }
 
+  if (staffUser?.role === 'owner') {
+    return (
+      <div className="w-full flex-1 space-y-5 bg-slate-50 sm:flex-none sm:rounded-2xl">
+        <div className="rounded-2xl bg-white p-6 shadow-sm sm:p-7">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Owner settings</p>
+          <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Clinic management</h2>
+          <p className="mt-2 text-sm text-slate-500">Select a clinic from your owner dashboard to manage its identity and access.</p>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          {(state.clinics || []).map((clinic) => (
+            <div key={clinic.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="flex items-start justify-between gap-3"><div><h3 className="font-bold text-slate-900">{clinic.name}</h3><p className="mt-1 text-xs text-slate-500">{clinic.specialty}</p></div><span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold text-emerald-700">{clinic.onlineTokenEnabled ? 'Online' : 'Offline'}</span></div>
+              <div className="mt-5 space-y-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-600"><p><span className="font-semibold text-slate-800">Clinic ID:</span> {clinic.id}</p><p><span className="font-semibold text-slate-800">Address:</span> {clinic.address || 'Not set'}</p><p><span className="font-semibold text-slate-800">Phone:</span> {clinic.phone || 'Not set'}</p></div>
+            </div>
+          ))}
+          <button type="button" className="min-h-44 rounded-2xl border-2 border-dashed border-slate-300 bg-white text-sm font-bold text-slate-500 hover:border-emerald-400 hover:text-emerald-700">+ Register new clinic</button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full flex-1 bg-white sm:flex-none sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
       <div className="bg-emerald-600 px-5 pb-5 pt-6 text-white">
