@@ -68,6 +68,7 @@ export default function App() {
     }
   });
   const [toast, setToast] = useState('');
+  const [selectedClinicId, setSelectedClinicId] = useState(null);
 
   function setActiveScreen(id) {
     const targetId = IS_PATIENT_APP ? getPatientScreenId(id) : IS_DOCTOR_APP ? id : id;
@@ -312,8 +313,8 @@ export default function App() {
         />
       )}
       {currentScreenId === 9 && <TVScreen state={state} />}
-      {currentScreenId === 10 && (staffUser?.role === 'owner' ? <OwnerDashboardScreen state={state} onNavigate={setActiveScreen} /> : <DailyReportScreen state={state} onNotify={notify} />)}
-      {currentScreenId === 11 && <SettingsScreen state={state} staffUser={staffUser} onNotify={notify} />}
+      {currentScreenId === 10 && (staffUser?.role === 'owner' ? <OwnerDashboardScreen state={state} onNavigate={setActiveScreen} onSelectClinic={(clinicId) => { setSelectedClinicId(clinicId); setActiveScreen(11); }} /> : <DailyReportScreen state={state} onNotify={notify} />)}
+      {currentScreenId === 11 && <SettingsScreen state={state} staffUser={staffUser} selectedClinicId={selectedClinicId} onNotify={notify} />}
       {currentScreenId === 12 && (
         <StaffLoginScreen
           currentUser={staffUser}

@@ -150,7 +150,7 @@ export function DailyReportScreen({ state, onNotify }) {
   );
 }
 
-export function OwnerDashboardScreen({ state, onNavigate }) {
+export function OwnerDashboardScreen({ state, onNavigate, onSelectClinic }) {
   const clinics = state.clinics || [];
   const todayTokens = state.tokens.filter((token) => token.day === 'today' && token.status !== 'CANCELLED');
   const waiting = todayTokens.filter((token) => token.status === 'WAITING').length;
@@ -180,7 +180,7 @@ export function OwnerDashboardScreen({ state, onNavigate }) {
       <div className="grid gap-4 lg:grid-cols-2">
         {clinics.map((clinic) => {
           const count = todayTokens.filter((token) => token.clinicId === clinic.id).length;
-          return <div key={clinic.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-start justify-between gap-3"><div><h4 className="font-bold text-slate-900">{clinic.name}</h4><p className="mt-1 text-xs text-slate-500">{clinic.specialty} · {clinic.address || 'Clinic address not set'}</p></div><span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${clinic.onlineTokenEnabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{clinic.onlineTokenEnabled ? 'Online' : 'Offline'}</span></div><div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-500"><span>{count} tokens today</span><span>Limit {clinic.tokenLimit}</span></div></div>;
+          return <button type="button" key={clinic.id} onClick={() => onSelectClinic(clinic.id)} className="w-full rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md"><div className="flex items-start justify-between gap-3"><div><h4 className="font-bold text-slate-900">{clinic.name}</h4><p className="mt-1 text-xs text-slate-500">{clinic.specialty} · {clinic.address || 'Clinic address not set'}</p></div><span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${clinic.onlineTokenEnabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{clinic.onlineTokenEnabled ? 'Online' : 'Offline'}</span></div><div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-500"><span>{count} tokens today</span><span>Open clinic options →</span></div></button>;
         })}
         <button type="button" onClick={() => onNavigate(11)} className="flex min-h-32 items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 text-sm font-bold text-slate-500 hover:border-emerald-400 hover:text-emerald-700">+ Register a new clinic</button>
       </div>
@@ -188,8 +188,9 @@ export function OwnerDashboardScreen({ state, onNavigate }) {
   );
 }
 
-export function SettingsScreen({ state, staffUser, onNotify }) {
+export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify }) {
   const { settings, doctors } = state;
+  const selectedClinic = state.clinics?.find((clinic) => clinic.id === selectedClinicId) || state.clinics?.[0];
   const [clinicName, setClinicName] = useState(settings.clinicName);
   const [limit, setLimit] = useState(String(settings.tokenLimit));
   const [timing, setTiming] = useState(settings.opdTiming);
@@ -422,7 +423,7 @@ export function SettingsScreen({ state, staffUser, onNotify }) {
         </h2>
         <p className="text-xs text-emerald-100">
           {staffUser?.role === 'owner'
-            ? 'Manage clinic operations, doctors, staff, and access'
+            ? `${selectedClinic?.name || 'Clinic'} options`
             : 'Configure this clinic workspace'}
         </p>
       </div>
@@ -430,7 +431,7 @@ export function SettingsScreen({ state, staffUser, onNotify }) {
       <div className="divide-y divide-slate-100 px-5 py-2">
         {staffUser?.role === 'owner' && (
           <div className="my-4 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-800">
-            Owner access is enabled across the clinic network. Changes here affect the selected clinic workspace.
+            Owner access is enabled across the clinic network. These options apply to {selectedClinic?.name || 'the selected clinic'}.
           </div>
         )}
         {/* Online Token Toggle */}
