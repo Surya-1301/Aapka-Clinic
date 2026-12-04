@@ -13,7 +13,7 @@ test('hashes and verifies per-staff passwords safely', () => {
   assert.ok(hash.includes(':'));
   assert.equal(verifyPassword('Clinic@2026', hash), true);
   assert.equal(verifyPassword('wrong-pass', hash), false);
-  assert.equal(verifyPassword('1234', null), true);
+  assert.equal(verifyPassword('1234', null), false);
 });
 
 test('signs and verifies HMAC auth tokens', () => {

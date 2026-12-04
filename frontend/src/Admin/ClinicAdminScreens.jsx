@@ -33,6 +33,7 @@ const STAFF_ROLE_LABELS = {
   reception: 'Reception',
   doctor: 'Doctor',
   clinic_admin: 'Clinic Admin',
+  owner: 'Owner',
 };
 
 export function DailyReportScreen({ state, onNotify }) {
@@ -583,7 +584,7 @@ export function SettingsScreen({ state, staffUser, onNotify }) {
                 type="text"
                 value={docName}
                 onChange={(e) => setDocName(e.target.value)}
-                placeholder="Doctor name (e.g. Dr. Khan)"
+                placeholder="Doctor name"
                 required
                 className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
               />
@@ -865,7 +866,6 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [staySignedIn, setStaySignedIn] = useState(true);
   const [capsLockOn, setCapsLockOn] = useState(false);
   const [slowWakeup, setSlowWakeup] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -900,7 +900,7 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
     const slowTimer = setTimeout(() => setSlowWakeup(true), 3000);
     try {
       const res = await staffLogin({ identifier: trimmed, password });
-      onLoginSuccess(res.user, res.token, staySignedIn);
+      onLoginSuccess(res.user, res.token, true);
       onNotify(`${res.user.name} (${STAFF_ROLE_LABELS[res.user.role] || res.user.role}) logged in.`);
     } catch (err) {
       setError(err.message);
@@ -952,7 +952,7 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
                 onClick={() => {
                   if (currentUser.role === 'reception') onNavigate(4);
                   else if (currentUser.role === 'doctor') onNavigate(7);
-                  else if (currentUser.role === 'clinic_admin') onNavigate(10);
+                  else if (currentUser.role === 'clinic_admin' || currentUser.role === 'owner') onNavigate(10);
                 }}
                 className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
               >
@@ -960,6 +960,8 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
                   ? 'Open reception'
                   : currentUser.role === 'doctor'
                   ? 'Open doctor console'
+                  : currentUser.role === 'owner'
+                  ? 'Open owner dashboard'
                   : 'Open clinic admin'}
                 <ArrowRight className="h-4 w-4" />
               </button>
@@ -1023,16 +1025,6 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
               <p className="mt-1 text-[11px] font-medium text-amber-700">Caps Lock is on</p>
             )}
           </div>
-
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600">
-            <input
-              type="checkbox"
-              checked={staySignedIn}
-              onChange={(e) => setStaySignedIn(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-700"
-            />
-            Stay signed in
-          </label>
 
           {slowWakeup && (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800">

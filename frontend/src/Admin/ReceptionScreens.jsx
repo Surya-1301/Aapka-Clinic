@@ -351,7 +351,7 @@ export function WalkInEntryScreen({ state, onNotify }) {
                 maxLength={10}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
-                placeholder="98765 43210"
+                placeholder="10-digit mobile number"
                 className="w-full bg-transparent text-sm focus:outline-none"
               />
             </div>
@@ -481,7 +481,7 @@ export function PatientSearchScreen({ state, onSelectPatient }) {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by phone number or name (e.g. 98111)..."
+            placeholder="Search by phone number or name..."
             className="w-full rounded-xl border-2 border-emerald-500 bg-white py-2.5 pl-10 pr-4 text-sm font-medium text-slate-900 focus:outline-none"
           />
         </div>

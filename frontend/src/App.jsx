@@ -226,7 +226,7 @@ export default function App() {
           />
           <span>
             {loadError ||
-              (slowLoad ? 'Waking up clinic database, please wait...' : 'Loading Aapka Clinic...')}
+              (slowLoad ? '' : '')}
           </span>
           {loadError && (
             <button

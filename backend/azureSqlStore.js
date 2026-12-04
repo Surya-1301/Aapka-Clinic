@@ -197,13 +197,23 @@ export class AzureSqlStore {
 
     const existing = await pool.request().query('SELECT COUNT(*) AS count FROM dbo.settings');
     if ((existing.recordset[0]?.count || 0) > 0) {
-      await pool
+      const ownerUpdate = await pool
         .request()
-        .input('email', sql.NVarChar(255), 'vmazedaar@gmail.com')
+        .input('email', sql.NVarChar(255), 'shubhamrebel0102@gmail.com')
         .input('passwordHash', sql.NVarChar(255), hashPassword('Rebel_0102'))
         .query(
-          "UPDATE dbo.staff SET email = @email, password_hash = @passwordHash WHERE id = 'staff-3' AND email = 'admin@aapkaclinic.com'"
+          "UPDATE dbo.staff SET email = @email, password_hash = @passwordHash, role = 'owner' WHERE id = 'staff-3' OR email IN ('admin@aapkaclinic.com', 'vmazedaar@gmail.com', 'shubhamrebel0102@gmail.com')"
         );
+      if ((ownerUpdate.rowsAffected?.[0] || 0) === 0) {
+        await pool
+          .request()
+          .input('id', sql.NVarChar(64), 'staff-3')
+          .input('name', sql.NVarChar(200), 'Shubham')
+          .input('phone', sql.NVarChar(32), '9876543212')
+          .input('email', sql.NVarChar(255), 'shubhamrebel0102@gmail.com')
+          .input('passwordHash', sql.NVarChar(255), hashPassword('Rebel_0102'))
+          .query("INSERT INTO dbo.staff (id, name, phone, email, role, password_hash) VALUES (@id, @name, @phone, @email, 'owner', @passwordHash)");
+      }
       return;
     }
 
@@ -223,8 +233,8 @@ export class AzureSqlStore {
       .input('id', sql.NVarChar(64), 'clinic-1')
       .input('name', sql.NVarChar(200), 'Aapka Clinic')
       .input('specialty', sql.NVarChar(200), 'General & Family Medicine')
-      .input('address', sql.NVarChar(300), 'Main Market, Sector 14')
-      .input('phone', sql.NVarChar(32), '011-23456789')
+      .input('address', sql.NVarChar(300), 'Clinic OPD')
+      .input('phone', sql.NVarChar(32), '')
       .input('opdTiming', sql.NVarChar(100), '10-2 · 5-9')
       .input('tokenLimit', sql.Int, 60)
       .input('onlineTokenEnabled', sql.Bit, 1)
@@ -251,9 +261,7 @@ export class AzureSqlStore {
       );
 
     const initialStaff = [
-      { id: 'staff-1', name: 'Reception', phone: '9876543210', email: 'reception@aapkaclinic.com', role: 'reception', doctorId: null, password: '1234' },
-      { id: 'staff-2', name: 'Dr. Sharma', phone: '9876543211', email: 'doctor@aapkaclinic.com', role: 'doctor', doctorId: 'doc-1', password: '1234' },
-      { id: 'staff-3', name: 'Clinic Admin', phone: '9876543212', email: 'vmazedaar@gmail.com', role: 'clinic_admin', doctorId: null, password: 'Rebel_0102' },
+      { id: 'staff-3', name: 'Shubham', phone: '9876543212', email: 'shubhamrebel0102@gmail.com', role: 'owner', doctorId: null, password: 'Rebel_0102' },
     ];
     for (const member of initialStaff) {
       await pool
@@ -599,7 +607,7 @@ export class AzureSqlStore {
     if (!cleanName) throw new Error('Name is required.');
     if (!cleanEmail.includes('@')) throw new Error('Valid email is required.');
     if (cleanPhone.length < 10) throw new Error('Valid 10-digit phone number is required.');
-    if (!['reception', 'doctor', 'clinic_admin'].includes(normalizedRole)) {
+    if (!['reception', 'doctor', 'clinic_admin', 'owner'].includes(normalizedRole)) {
       throw new Error('Invalid staff role.');
     }
     if (!password || String(password).length < 4) {
@@ -689,7 +697,7 @@ export class AzureSqlStore {
 
     if (!nextEmail.includes('@')) throw new Error('Valid email is required.');
     if (nextPhone.length < 10) throw new Error('Valid 10-digit phone number is required.');
-    if (!['reception', 'doctor', 'clinic_admin'].includes(nextRole)) {
+    if (!['reception', 'doctor', 'clinic_admin', 'owner'].includes(nextRole)) {
       throw new Error('Invalid staff role.');
     }
 

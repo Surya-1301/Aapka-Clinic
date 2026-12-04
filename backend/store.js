@@ -21,8 +21,8 @@ function createInitialData() {
         id: 'clinic-1',
         name: 'Aapka Clinic',
         specialty: 'General & Family Medicine',
-        address: 'Main Market, Sector 14',
-        phone: '011-23456789',
+        address: 'Clinic OPD',
+        phone: '',
         opdTiming: '10-2 · 5-9',
         tokenLimit: 60,
         onlineTokenEnabled: true,
@@ -43,26 +43,11 @@ function createInitialData() {
     ],
     staff: [
       {
-        id: 'staff-1',
-        name: 'Reception',
-        phone: '9876543210',
-        email: 'reception@aapkaclinic.com',
-        role: 'reception',
-      },
-      {
-        id: 'staff-2',
-        name: 'Dr. Sharma',
-        phone: '9876543211',
-        email: 'doctor@aapkaclinic.com',
-        role: 'doctor',
-        doctorId: 'doc-1',
-      },
-      {
         id: 'staff-3',
         name: 'Clinic Admin',
         phone: '9876543212',
-        email: 'vmazedaar@gmail.com',
-        role: 'clinic_admin',
+        email: 'shubhamrebel0102@gmail.com',
+        role: 'owner',
         passwordHash: hashPassword('Rebel_0102'),
       },
     ],
@@ -100,10 +85,11 @@ class ClinicStore {
           parsed.staff = parsed.staff.map((s) => {
             const fallback = initial.staff.find((item) => item.id === s.id);
             const merged = fallback ? { ...fallback, ...s } : s;
-            if (merged.id === 'staff-3' && merged.email === 'admin@aapkaclinic.com') {
+            if (merged.id === 'staff-3' && (merged.email === 'admin@aapkaclinic.com' || merged.email === 'vmazedaar@gmail.com')) {
               return {
                 ...merged,
-                email: 'vmazedaar@gmail.com',
+                email: 'shubhamrebel0102@gmail.com',
+                role: 'owner',
                 passwordHash: hashPassword('Rebel_0102'),
               };
             }
@@ -378,7 +364,7 @@ class ClinicStore {
     if (!cleanName) throw new Error('Name is required.');
     if (!cleanEmail.includes('@')) throw new Error('Valid email is required.');
     if (cleanPhone.length < 10) throw new Error('Valid 10-digit phone number is required.');
-    if (!['reception', 'doctor', 'clinic_admin'].includes(normalizedRole)) {
+    if (!['reception', 'doctor', 'clinic_admin', 'owner'].includes(normalizedRole)) {
       throw new Error('Invalid staff role.');
     }
     if (!password || String(password).length < 4) {

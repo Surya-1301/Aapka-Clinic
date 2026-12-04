@@ -264,7 +264,7 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
               maxLength={10}
               value={phone}
               onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
-              placeholder="98765 43210"
+              placeholder="10-digit mobile number"
               disabled={isClosed}
               className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:bg-slate-100"
             />

@@ -31,6 +31,7 @@ const ROLE_LABELS = {
   reception: 'Reception',
   doctor: 'Doctor',
   clinic_admin: 'Clinic owner',
+  owner: 'Owner',
 };
 
 export default function ClinicAppShell({
@@ -47,7 +48,9 @@ export default function ClinicAppShell({
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const searchBoxRef = useRef(null);
-  const screens = getScreensForRole(staffUser.role).filter((screen) => screen.id !== 6);
+  const screens = getScreensForRole(staffUser.role).filter(
+    (screen) => screen.id !== 6 && !(staffUser.role === 'doctor' && screen.id === 9)
+  );
   const activePage = SCREENS.find((screen) => screen.id === activeScreen);
   const role = staffUser.role;
   const activeNavScreen = activeScreen === 8 && role === 'reception' ? 6 : activeScreen;
@@ -95,11 +98,23 @@ export default function ClinicAppShell({
         }`}
       >
         <div className="flex h-[76px] items-center gap-3 border-b border-slate-100 px-5">
-          <img
-            src="/logo.png"
-            alt={clinicName || 'Aapka Clinic'}
-            className="h-10 w-auto max-w-[165px] object-contain"
-          />
+          <a
+            href={role === 'doctor' ? '/doctor' : role === 'reception' ? '/reception' : '/'}
+            aria-label={
+              role === 'doctor'
+                ? 'Go to doctor dashboard'
+                : role === 'reception'
+                  ? 'Go to reception dashboard'
+                  : 'Go to portal home'
+            }
+            className="flex items-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          >
+            <img
+              src="/logo.png"
+              alt={clinicName || 'Aapka Clinic'}
+              className="h-10 w-auto max-w-[165px] object-contain"
+            />
+          </a>
           <button
             type="button"
             aria-label="Close navigation"

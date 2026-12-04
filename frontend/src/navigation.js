@@ -25,6 +25,7 @@ const ROLE_HOME_SCREEN_IDS = {
   reception: 4,
   doctor: 7,
   clinic_admin: 10,
+  owner: 10,
 };
 
 function normalizePath(pathname) {
@@ -50,6 +51,11 @@ export function getScreenIdForRole(role) {
 
 export function getScreensForRole(role) {
   const normalizedRole = String(role || '').toUpperCase();
+  if (normalizedRole === 'OWNER') {
+    return SCREENS.filter((screen) =>
+      ['RECEPTION', 'DOCTOR', 'CLINIC_ADMIN'].includes(screen.role) || screen.id === 9
+    );
+  }
   if (normalizedRole === 'CLINIC_ADMIN') {
     return SCREENS.filter((screen) =>
       ['RECEPTION', 'DOCTOR', 'CLINIC_ADMIN'].includes(screen.role) || screen.id === 9

@@ -19,7 +19,7 @@ export function hashPassword(password) {
 
 export function verifyPassword(password, storedHash) {
   if (!storedHash) {
-    return String(password) === '1234';
+    return false;
   }
   const [salt, expectedHex] = String(storedHash).split(':');
   if (!salt || !expectedHex) return false;

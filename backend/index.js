@@ -137,7 +137,7 @@ app.patch('/api/tokens/:id', async (req, res) => {
       if (!payload) {
         return res.status(401).json({ error: 'Session expired. Please sign in again.' });
       }
-      if (!['reception', 'doctor', 'clinic_admin'].includes(payload.role)) {
+      if (!['reception', 'doctor', 'clinic_admin', 'owner'].includes(payload.role)) {
         return res.status(403).json({ error: 'You do not have permission for this action.' });
       }
     }
@@ -150,7 +150,7 @@ app.patch('/api/tokens/:id', async (req, res) => {
 });
 
 // Doctor NEXT / Skip
-app.post('/api/doctor/next', requireAuth(['doctor', 'clinic_admin']), async (req, res) => {
+app.post('/api/doctor/next', requireAuth(['doctor', 'clinic_admin', 'owner']), async (req, res) => {
   try {
     const { doctorId = 'doc-1', action = 'next' } = req.body;
     const result = await store.advanceDoctorQueue(doctorId, action);
@@ -162,7 +162,7 @@ app.post('/api/doctor/next', requireAuth(['doctor', 'clinic_admin']), async (req
 });
 
 // Add medication or advice to a patient's visit history
-app.post('/api/patients/:id/visits', requireAuth(['doctor', 'clinic_admin']), async (req, res) => {
+app.post('/api/patients/:id/visits', requireAuth(['doctor', 'clinic_admin', 'owner']), async (req, res) => {
   try {
     const { summary, notes = '', advice = '', attachments = [] } = req.body;
     if (!summary?.trim()) {
@@ -177,7 +177,7 @@ app.post('/api/patients/:id/visits', requireAuth(['doctor', 'clinic_admin']), as
 });
 
 // Update clinic settings (clinic admin)
-app.patch('/api/settings', requireAuth(['clinic_admin']), async (req, res) => {
+app.patch('/api/settings', requireAuth(['clinic_admin', 'owner']), async (req, res) => {
   try {
     const settings = await store.updateSettings(req.body);
     await broadcastUpdate();
@@ -188,7 +188,7 @@ app.patch('/api/settings', requireAuth(['clinic_admin']), async (req, res) => {
 });
 
 // Add or remove doctors (clinic admin)
-app.post('/api/doctors', requireAuth(['clinic_admin']), async (req, res) => {
+app.post('/api/doctors', requireAuth(['clinic_admin', 'owner']), async (req, res) => {
   try {
     const { name, opdName, timing, avgConsultMins } = req.body;
     if (!name?.trim()) {
@@ -202,7 +202,7 @@ app.post('/api/doctors', requireAuth(['clinic_admin']), async (req, res) => {
   }
 });
 
-app.patch('/api/doctors/:id', requireAuth(['clinic_admin']), async (req, res) => {
+app.patch('/api/doctors/:id', requireAuth(['clinic_admin', 'owner']), async (req, res) => {
   try {
     const doc = await store.updateDoctor(req.params.id, req.body || {});
     await broadcastUpdate();
@@ -212,7 +212,7 @@ app.patch('/api/doctors/:id', requireAuth(['clinic_admin']), async (req, res) =>
   }
 });
 
-app.delete('/api/doctors/:id', requireAuth(['clinic_admin']), async (req, res) => {
+app.delete('/api/doctors/:id', requireAuth(['clinic_admin', 'owner']), async (req, res) => {
   try {
     const doctors = await store.removeDoctor(req.params.id);
     await broadcastUpdate();
@@ -273,7 +273,7 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 // Change own password (admin only)
-app.post('/api/auth/change-password', requireAuth(['clinic_admin']), async (req, res) => {
+app.post('/api/auth/change-password', requireAuth(['clinic_admin', 'owner']), async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body || {};
     await store.updateStaffPassword(req.authUser.sub, currentPassword, newPassword);
@@ -284,7 +284,7 @@ app.post('/api/auth/change-password', requireAuth(['clinic_admin']), async (req,
 });
 
 // List staff accounts (admin only)
-app.get('/api/staff', requireAuth(['clinic_admin']), async (_req, res) => {
+app.get('/api/staff', requireAuth(['clinic_admin', 'owner']), async (_req, res) => {
   try {
     res.json(await store.listStaff());
   } catch (err) {
@@ -293,7 +293,7 @@ app.get('/api/staff', requireAuth(['clinic_admin']), async (_req, res) => {
 });
 
 // Create new staff account (admin only)
-app.post('/api/staff', requireAuth(['clinic_admin']), async (req, res) => {
+app.post('/api/staff', requireAuth(['clinic_admin', 'owner']), async (req, res) => {
   try {
     const member = await store.createStaffAccount(req.body || {});
     res.status(201).json(member);
@@ -303,7 +303,7 @@ app.post('/api/staff', requireAuth(['clinic_admin']), async (req, res) => {
 });
 
 // Reset any staff member's password (admin only)
-app.post('/api/staff/:id/reset-password', requireAuth(['clinic_admin']), async (req, res) => {
+app.post('/api/staff/:id/reset-password', requireAuth(['clinic_admin', 'owner']), async (req, res) => {
   try {
     const { newPassword } = req.body || {};
     await store.resetStaffPassword(req.params.id, newPassword);
@@ -314,7 +314,7 @@ app.post('/api/staff/:id/reset-password', requireAuth(['clinic_admin']), async (
 });
 
 // Permanently delete a staff account (admin only)
-app.delete('/api/staff/:id', requireAuth(['clinic_admin']), async (req, res) => {
+app.delete('/api/staff/:id', requireAuth(['clinic_admin', 'owner']), async (req, res) => {
   try {
     await store.deleteStaffAccount(req.params.id, req.authUser.sub);
     res.json({ ok: true });
@@ -324,7 +324,7 @@ app.delete('/api/staff/:id', requireAuth(['clinic_admin']), async (req, res) => 
 });
 
 // Edit a staff account (admin only)
-app.patch('/api/staff/:id', requireAuth(['clinic_admin']), async (req, res) => {
+app.patch('/api/staff/:id', requireAuth(['clinic_admin', 'owner']), async (req, res) => {
   try {
     const updated = await store.updateStaffAccount(req.params.id, req.body || {});
     res.json(updated);
