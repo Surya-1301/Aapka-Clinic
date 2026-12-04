@@ -34,7 +34,7 @@ import {
   SettingsScreen,
   StaffLoginScreen,
 } from './Admin/ClinicAdminScreens.jsx';
-import OwnerDashboardScreen from './Owner/OwnerDashboard.jsx';
+import OwnerDashboardScreen, { OwnerClinicDashboard } from './Owner/OwnerDashboard.jsx';
 
 function readStoredJson(key) {
   try {
@@ -313,7 +313,7 @@ export default function App() {
         />
       )}
       {currentScreenId === 9 && <TVScreen state={state} />}
-      {currentScreenId === 10 && (staffUser?.role === 'owner' ? (selectedClinicId ? <DailyReportScreen state={state} onNotify={notify} /> : <OwnerDashboardScreen state={state} onNavigate={setActiveScreen} onSelectClinic={(clinicId) => { setSelectedClinicId(clinicId); setActiveScreen(10); }} />) : <DailyReportScreen state={state} onNotify={notify} />)}
+      {currentScreenId === 10 && (staffUser?.role === 'owner' ? (selectedClinicId ? <OwnerClinicDashboard state={state} clinicId={selectedClinicId} /> : <OwnerDashboardScreen state={state} onNavigate={setActiveScreen} onSelectClinic={(clinicId) => { setSelectedClinicId(clinicId); setActiveScreen(10); }} />) : <DailyReportScreen state={state} onNotify={notify} />)}
       {currentScreenId === 11 && <SettingsScreen state={state} staffUser={staffUser} selectedClinicId={selectedClinicId} onNotify={notify} />}
       {currentScreenId === 12 && (
         <StaffLoginScreen
