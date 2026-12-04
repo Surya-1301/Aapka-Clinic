@@ -159,7 +159,7 @@ export function OwnerDashboardScreen({ state, onNavigate, onSelectClinic }) {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl bg-slate-950 p-6 text-white shadow-sm sm:p-8">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-6 text-white shadow-lg shadow-slate-900/10 sm:p-9">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-300">Owner dashboard</p>
         <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Your clinic network at a glance</h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">Monitor every clinic, keep operations on track, and set up new locations from one owner workspace.</p>
@@ -172,7 +172,7 @@ export function OwnerDashboardScreen({ state, onNavigate, onSelectClinic }) {
           ['Today’s tokens', todayTokens.length, `${waiting} currently waiting`],
           ['Completed today', completed, 'Visits completed'],
         ].map(([label, value, detail]) => (
-          <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><p className="text-xs font-semibold text-slate-500">{label}</p><p className="mt-2 text-3xl font-bold tracking-tight text-slate-900">{value}</p><p className="mt-1 text-xs text-slate-500">{detail}</p></div>
+          <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p><p className="mt-2 text-3xl font-black tracking-tight text-slate-900">{value}</p><p className="mt-1 text-xs font-medium text-slate-500">{detail}</p></div>
         ))}
       </div>
 
