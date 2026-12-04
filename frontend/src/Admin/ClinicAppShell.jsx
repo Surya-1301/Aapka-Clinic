@@ -206,7 +206,7 @@ export default function ClinicAppShell({
               <Menu className="h-5 w-5" />
             </button>
             {role === 'owner' && (
-              <a href="/" aria-label="Aapka Clinic home" className="mr-2 inline-flex shrink-0 items-center">
+              <a href={role === 'owner' ? '/screen/10' : '/'} aria-label={role === 'owner' ? 'Owner dashboard' : 'Aapka Clinic home'} className="mr-2 inline-flex shrink-0 items-center">
                 <img src="/logo.png" alt="Aapka Clinic" className="h-9 w-auto object-contain" />
               </a>
             )}
