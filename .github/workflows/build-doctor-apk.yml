@@ -1,4 +1,4 @@
-name: Build Doctor Android APK
+name: Build Aapka Clinic Android APK
 
 on:
   workflow_dispatch:
@@ -40,11 +40,11 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/doctor-v.apk
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/aapkaclinic-v.apk
 
       - name: Upload doctor APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: doctor-v
-          path: android/app/build/outputs/apk/debug/doctor-v.apk
+          name: aapkaclinic-v
+          path: android/app/build/outputs/apk/debug/aapkaclinic-v.apk
           if-no-files-found: error
