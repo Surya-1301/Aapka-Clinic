@@ -40,6 +40,7 @@ export function getScreenIdFromPath(pathname) {
   const screenMatch = normalizedPath.match(/^\/screen\/(\d+)$/);
   if (screenMatch) {
     const id = Number(screenMatch[1]);
+    if (id === 10) return 12;
     if (SCREENS.some((screen) => screen.id === id)) return id;
   }
 
