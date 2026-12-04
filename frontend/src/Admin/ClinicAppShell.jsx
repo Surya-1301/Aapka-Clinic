@@ -210,14 +210,14 @@ export default function ClinicAppShell({
                 <img src="/logo.png" alt="Aapka Clinic" className="h-9 w-auto object-contain" />
               </a>
             )}
-            <div className="min-w-0">
+            {role !== 'owner' && <div className="min-w-0">
               <h1 className="truncate text-base font-bold text-slate-900">
                 {role === 'owner' && activeScreen === 10 ? 'Owner Dashboard' : activePage?.label || clinicName}
               </h1>
               <p className="hidden text-xs text-slate-500 sm:block">
                 {clinicName} · {ROLE_LABELS[role] || 'Clinic staff'}
               </p>
-            </div>
+            </div>}
           </div>
 
           <div ref={searchBoxRef} className="relative shrink-0">
