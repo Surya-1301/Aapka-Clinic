@@ -313,7 +313,7 @@ export default function App() {
         />
       )}
       {currentScreenId === 9 && <TVScreen state={state} />}
-      {currentScreenId === 10 && (staffUser?.role === 'owner' ? (selectedClinicId ? <><button type="button" onClick={() => setSelectedClinicId(null)} className="mb-4 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700">← Back to owner dashboard</button><OwnerClinicDashboard state={state} clinicId={selectedClinicId} onBack={() => setSelectedClinicId(null)} /></> : <OwnerDashboardScreen state={state} onNavigate={setActiveScreen} onSelectClinic={(clinicId) => { setSelectedClinicId(clinicId); setActiveScreen(10); }} />) : <DailyReportScreen state={state} onNotify={notify} />)}
+      {currentScreenId === 10 && (staffUser?.role === 'owner' ? (selectedClinicId ? <><button type="button" onClick={() => setSelectedClinicId(null)} className="mb-4 rounded-full border border-slate-700 bg-slate-950 px-3.5 py-1.5 text-xs font-semibold text-slate-300 hover:border-slate-500 hover:text-white">←&nbsp; Back to tools</button><OwnerClinicDashboard state={state} clinicId={selectedClinicId} onBack={() => setSelectedClinicId(null)} /></> : <OwnerDashboardScreen state={state} onNavigate={setActiveScreen} onSelectClinic={(clinicId) => { setSelectedClinicId(clinicId); setActiveScreen(10); }} />) : <DailyReportScreen state={state} onNotify={notify} />)}
       {currentScreenId === 11 && <SettingsScreen state={state} staffUser={staffUser} selectedClinicId={selectedClinicId} onNotify={notify} />}
       {currentScreenId === 12 && (
         <StaffLoginScreen
