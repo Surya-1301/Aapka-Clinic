@@ -52,7 +52,7 @@ export function getScreenIdForRole(role) {
 export function getScreensForRole(role) {
   const normalizedRole = String(role || '').toUpperCase();
   if (normalizedRole === 'OWNER') {
-    return SCREENS.filter((screen) => screen.id === 10);
+    return SCREENS.filter((screen) => [10, 11].includes(screen.id));
   }
   if (normalizedRole === 'CLINIC_ADMIN') {
     return SCREENS.filter((screen) =>

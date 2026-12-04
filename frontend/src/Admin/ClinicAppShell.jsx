@@ -163,7 +163,7 @@ export default function ClinicAppShell({
         </div>
 
         <div className="mt-auto border-t border-slate-100 p-4">
-          <button type="button" onClick={() => role === 'owner' && setProfileOpen(true)} className={`flex w-full items-center gap-3 rounded-xl bg-slate-50 p-3 text-left ${role === 'owner' ? 'cursor-pointer hover:bg-emerald-50' : ''}`}>
+          <button type="button" onClick={() => role === 'owner' ? onNavigate(11) : undefined} className={`flex w-full items-center gap-3 rounded-xl bg-slate-50 p-3 text-left ${role === 'owner' ? 'cursor-pointer hover:bg-emerald-50' : ''}`}>
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-800">
               {String(staffUser.name || '').trim().charAt(0).toUpperCase() || 'S'}
             </div>
