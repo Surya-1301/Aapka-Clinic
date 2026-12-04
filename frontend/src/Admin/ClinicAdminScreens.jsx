@@ -69,6 +69,19 @@ export function DailyReportScreen({ state, onNotify, clinicName }) {
     onNotify("Today's report CSV has been downloaded.");
   }
 
+  function handleDownloadXls() {
+    const rows = [['Token', 'Patient Name', 'Phone', 'Doctor/OPD', 'Source', 'Status'], ...todayTokens.map((t) => [`#${t.number}`, t.patientName, t.phone, t.opdName, t.source, getStatusLabel(t.status)])];
+    const table = `<table>${rows.map((row) => `<tr>${row.map((cell) => `<td>${String(cell ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</td>`).join('')}</tr>`).join('')}</table>`;
+    const blob = new Blob([`<html><body>${table}</body></html>`], { type: 'application/vnd.ms-excel' });
+    const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `aapka-clinic-report-${new Date().toISOString().slice(0, 10)}.xls`; a.click(); URL.revokeObjectURL(url); onNotify("Today's report XLS downloaded.");
+  }
+
+  function handleDownloadPdf() {
+    const printWindow = window.open('', '_blank', 'width=900,height=700');
+    if (!printWindow) return onNotify('Allow pop-ups to download the PDF.');
+    printWindow.document.write(`<html><head><title>Daily Report</title><style>body{font-family:Arial;padding:32px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ddd;padding:8px;text-align:left}h1{color:#047857}</style></head><body><h1>Daily Report</h1><p>${clinicName || state.clinics?.[0]?.name || 'Clinic'} · Today</p><table><tr><th>Token</th><th>Patient</th><th>Phone</th><th>Doctor/OPD</th><th>Status</th></tr>${todayTokens.map((t) => `<tr><td>#${t.number}</td><td>${t.patientName}</td><td>${t.phone}</td><td>${t.opdName}</td><td>${getStatusLabel(t.status)}</td></tr>`).join('')}</table></body></html>`); printWindow.document.close(); printWindow.focus(); printWindow.print();
+  }
+
   return (
     <div className="w-full flex-1 bg-white sm:flex-none sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
       <div className="flex items-center justify-between bg-emerald-600 px-5 pb-5 pt-6 text-white">
@@ -76,15 +89,7 @@ export function DailyReportScreen({ state, onNotify, clinicName }) {
           <h2 className="text-lg font-bold leading-tight">Daily Report</h2>
           <p className="text-xs text-emerald-100">{clinicName || state.clinics?.[0]?.name || 'Clinic Admin'} · Today</p>
         </div>
-        <button
-          type="button"
-          onClick={handleDownloadCsv}
-          title="Report Download"
-          className="flex items-center gap-1 rounded-lg bg-emerald-700/70 px-2.5 py-1.5 text-xs font-semibold hover:bg-emerald-700"
-        >
-          <Download className="h-3.5 w-3.5" />
-          CSV
-        </button>
+        <div className="flex items-center gap-2"><button type="button" onClick={handleDownloadPdf} className="flex items-center gap-1 rounded-lg bg-emerald-700/70 px-2.5 py-1.5 text-xs font-semibold hover:bg-emerald-700"><Download className="h-3.5 w-3.5" />PDF</button><button type="button" onClick={handleDownloadXls} className="flex items-center gap-1 rounded-lg bg-emerald-700/70 px-2.5 py-1.5 text-xs font-semibold hover:bg-emerald-700"><Download className="h-3.5 w-3.5" />XLS</button></div>
       </div>
 
       <div className="p-5">
@@ -158,7 +163,7 @@ export function OwnerDashboardScreen({ state, onNavigate, onSelectClinic }) {
   );
 }
 
-export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify }) {
+export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, onBack, onLogout }) {
   const { settings, doctors } = state;
   const selectedClinic = state.clinics?.find((clinic) => clinic.id === selectedClinicId) || state.clinics?.[0];
   const [clinicName, setClinicName] = useState(settings.clinicName);
@@ -401,6 +406,12 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify })
         phone: ownerPhone,
       });
       Object.assign(staffUser, updated);
+      try {
+        const storage = localStorage.getItem('aapka_clinic_staff_user') !== null ? localStorage : sessionStorage;
+        storage.setItem('aapka_clinic_staff_user', JSON.stringify(staffUser));
+      } catch {
+        // Ignore storage errors; the server update has already completed.
+      }
       setEditingOwnerProfile(false);
       onNotify('Owner profile updated.');
     } catch (err) {
@@ -413,10 +424,9 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify })
   if (staffUser?.role === 'owner') {
     return (
       <div className="w-full flex-1 space-y-5 bg-slate-50 sm:flex-none sm:rounded-2xl">
+        <button type="button" onClick={onBack} className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm hover:border-emerald-400 hover:text-emerald-700">←&nbsp; Back</button>
         <div className="rounded-2xl bg-white p-6 shadow-sm sm:p-7">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Owner settings</p>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Clinic management</h2>
-          <p className="mt-2 text-sm text-slate-500">Select a clinic from your owner dashboard to manage its identity and access.</p>
+          <div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Owner settings</p><h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Account & security</h2><p className="mt-2 text-sm text-slate-500">Manage your owner profile and secure access to the clinic network.</p></div><div className="hidden rounded-2xl bg-emerald-50 p-3 text-emerald-700 sm:block"><ShieldCheck className="h-6 w-6" /></div></div>
         </div>
         <div className="hidden grid gap-4 lg:grid-cols-2">
           {(state.clinics || []).map((clinic) => (
@@ -427,16 +437,17 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify })
           ))}
           <button type="button" className="min-h-44 rounded-2xl border-2 border-dashed border-slate-300 bg-white text-sm font-bold text-slate-500 hover:border-emerald-400 hover:text-emerald-700">+ Register new clinic</button>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-400">Owner account</p>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><div><p className="font-bold text-slate-900">{staffUser.name}</p><p className="text-sm text-slate-500">{staffUser.email || staffUser.phone}</p></div><div className="flex items-center gap-2"><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">Full owner access</span><button type="button" onClick={() => setEditingOwnerProfile((value) => !value)} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:border-emerald-400 hover:text-emerald-700">{editingOwnerProfile ? 'Cancel' : 'Edit profile'}</button></div></div>
+        <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 p-5 shadow-sm sm:p-6">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-400">Owner profile</p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-sm font-black text-emerald-700">{(staffUser.name || 'O').slice(0, 1).toUpperCase()}</div><div><p className="font-bold text-slate-900">{staffUser.name}</p><p className="text-sm text-slate-500">{staffUser.email || staffUser.phone}</p></div></div><div className="flex items-center gap-2"><button type="button" onClick={() => setEditingOwnerProfile((value) => !value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-sm hover:border-emerald-400 hover:text-emerald-700">{editingOwnerProfile ? 'Cancel' : 'Edit profile'}</button><button type="button" onClick={onLogout} className="rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50">Log out</button></div></div>
           {editingOwnerProfile && <form onSubmit={handleSaveOwnerProfile} className="mt-5 grid gap-2 sm:grid-cols-3">
             <input required value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Full name" className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
             <input required type="email" value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} placeholder="Email" className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
             <input required value={ownerPhone} onChange={(e) => setOwnerPhone(e.target.value)} placeholder="Phone number" className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
             <button type="submit" disabled={savingOwnerProfile} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60 sm:col-span-3">{savingOwnerProfile ? 'Saving…' : 'Save profile'}</button>
           </form>}
-          <form onSubmit={handleChangePassword} className="mt-5 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+          <div className="mt-6 border-t border-slate-100 pt-5"><p className="text-sm font-bold text-slate-800">Password & security</p><p className="mt-1 text-xs text-slate-500">Use a strong password to protect owner access.</p></div>
+          <form onSubmit={handleChangePassword} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
             <input type="password" required value={currentPwd} onChange={(e) => setCurrentPwd(e.target.value)} placeholder="Current password" className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
             <input type="password" required minLength={4} value={newPwd} onChange={(e) => setNewPwd(e.target.value)} placeholder="New password" className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
             <button type="submit" disabled={changingPwd} className="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-60">{changingPwd ? 'Saving…' : 'Change password'}</button>

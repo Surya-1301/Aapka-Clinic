@@ -76,8 +76,11 @@ export default function App() {
     if (!meta) return;
 
     setActiveScreenState(targetId);
-    if (window.location.pathname + window.location.search !== meta.path) {
-      window.history.pushState({ screenId: targetId }, '', meta.path);
+    const ownerPath = staffUser?.role === 'owner'
+      ? (targetId === 11 ? '/owner/settings' : targetId === 10 ? '/owner' : meta.path)
+      : meta.path;
+    if (window.location.pathname + window.location.search !== ownerPath) {
+      window.history.pushState({ screenId: targetId }, '', ownerPath);
     }
   }
 
@@ -313,8 +316,8 @@ export default function App() {
         />
       )}
       {currentScreenId === 9 && <TVScreen state={state} />}
-      {currentScreenId === 10 && (staffUser?.role === 'owner' ? (selectedClinicId ? <><button type="button" onClick={() => setSelectedClinicId(null)} className="mb-4 inline-flex items-center rounded-full border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-slate-500 hover:text-white">←&nbsp; Back </button><OwnerClinicDashboard state={state} clinicId={selectedClinicId} onBack={() => setSelectedClinicId(null)} /></> : <OwnerDashboardScreen state={state} onNavigate={setActiveScreen} onSelectClinic={(clinicId) => { setSelectedClinicId(clinicId); setActiveScreen(10); }} />) : <DailyReportScreen state={state} onNotify={notify} />)}
-      {currentScreenId === 11 && <SettingsScreen state={state} staffUser={staffUser} selectedClinicId={selectedClinicId} onNotify={notify} />}
+      {currentScreenId === 10 && (staffUser?.role === 'owner' ? (selectedClinicId ? <><button type="button" onClick={() => { setSelectedClinicId(null); window.history.pushState({ screenId: 10 }, '', '/owner'); }} className="mb-4 inline-flex w-fit items-center rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm hover:border-emerald-400 hover:text-emerald-700">←&nbsp; Back </button><OwnerClinicDashboard state={state} clinicId={selectedClinicId} onBack={() => setSelectedClinicId(null)} /></> : <OwnerDashboardScreen state={state} onNavigate={setActiveScreen} onSelectClinic={(clinicId) => { setSelectedClinicId(clinicId); window.history.pushState({ screenId: 10 }, '', `/owner/clinic/${clinicId}`); setActiveScreenState(10); }} />) : <DailyReportScreen state={state} onNotify={notify} />)}
+      {currentScreenId === 11 && <SettingsScreen state={state} staffUser={staffUser} selectedClinicId={selectedClinicId} onNotify={notify} onBack={() => setActiveScreen(staffUser?.role === 'owner' ? 10 : 4)} onLogout={handleLogout} />}
       {currentScreenId === 12 && (
         <StaffLoginScreen
           currentUser={staffUser}

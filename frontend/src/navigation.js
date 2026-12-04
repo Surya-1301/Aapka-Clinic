@@ -36,6 +36,8 @@ export function getScreenIdFromPath(pathname) {
   const normalizedPath = normalizePath(pathname);
   if (normalizedPath === '/') return 13;
   if (normalizedPath === '/owner') return 10;
+  if (normalizedPath === '/owner/settings') return 11;
+  if (/^\/owner\/clinic\/[^/]+$/.test(normalizedPath)) return 10;
 
   const screenMatch = normalizedPath.match(/^\/screen\/(\d+)$/);
   if (screenMatch) {

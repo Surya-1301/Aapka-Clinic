@@ -25,7 +25,8 @@ Built for fast walk-in and online OPD workflows with instant Server-Sent Events 
 Aapka Clinic is built for speed on both clinic desktops and patient phones:
 
 - **Mobile Full-Screen Experience**: Every patient, staff, login, and TV screen renders edge-to-edge full-screen on mobile viewports (`< 640px`) and switches to framed cards/panels on larger screens.
-- **Role-Based Staff Workspace**: Dedicated navigation shell for **Reception**, **Doctor**, and **Clinic Admin** roles with automatic route protection.
+- **Role-Based Staff Workspace**: Dedicated navigation shell for **Reception**, **Doctor**, **Clinic Admin**, and **Owner** roles with automatic route protection.
+- **Owner Network Workspace**: Owners can search clinics by name or ID, open clinic dashboards, review daily operations and staff, edit their profile, change password, and manage clinic registration.
 - **Global Patient Search**: Instant header search bar across all staff screens to look up patients by name or mobile number and jump directly to their visit history.
 - **Unified Staff Login**: Single **Email or Mobile + Password** login form for all clinic staff.
 - **Real-Time Live Sync**: All queue updates, walk-ins, arrivals, and doctor callouts broadcast immediately via SSE (`text/event-stream`).
@@ -71,6 +72,14 @@ Aapka Clinic is built for speed on both clinic desktops and patient phones:
 | Staff Login (`/login`) | Sign in with Email or Mobile + Password; redirects each role to its home workspace |
 
 ---
+
+### Owner Workspace
+
+| Screen | What it does |
+|---|---|
+| Owner Dashboard (`/owner`) | Monitor clinics, today's tokens, completed visits, and open clinic dashboards |
+| Clinic Dashboard (`/owner/clinic/:clinicId`) | View daily report, PDF/XLS downloads, queue metrics, and staff details |
+| Owner Settings (`/owner/settings`) | Edit owner profile, change password, and log out |
 
 ## How It Works
 
@@ -219,8 +228,22 @@ By default, `npm start` serves on `PORT=3000` (override with `PORT=<port> npm st
 | `/history` | Patient Visit History | Doctor, Reception & Clinic Admin |
 | `/report` | Clinic Admin — Daily Report | Clinic Admin |
 | `/settings` | Clinic Admin — Settings & Doctors | Clinic Admin |
+| `/owner` | Owner network dashboard | Owner |
+| `/owner/clinic/:clinicId` | Owner clinic operations dashboard | Owner |
+| `/owner/settings` | Owner profile and security settings | Owner |
 
 ---
+
+Owner routes are protected by role-based access control. Clinic admins, doctors, and reception users remain restricted to their assigned clinic workflows.
+
+## Android APK builds
+
+Separate manual GitHub Actions workflows build the native applications without automatic deployment:
+
+- Patient workflow: `.github/workflows/build-patient-apk.yml` → `patient-v.apk`
+- Doctor workflow: `.github/workflows/build-doctor-apk.yml` → `doctor-v.apk`
+
+Trigger either workflow with `workflow_dispatch`, then download its artifact.
 
 ## API Endpoints
 
