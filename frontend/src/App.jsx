@@ -313,13 +313,16 @@ export default function App() {
         />
       )}
       {currentScreenId === 9 && <TVScreen state={state} />}
-      {currentScreenId === 10 && (staffUser?.role === 'owner' ? <OwnerDashboardScreen state={state} onNavigate={setActiveScreen} onSelectClinic={(clinicId) => { setSelectedClinicId(clinicId); setActiveScreen(11); }} /> : <DailyReportScreen state={state} onNotify={notify} />)}
+      {currentScreenId === 10 && (staffUser?.role === 'owner' ? (selectedClinicId ? <DailyReportScreen state={state} onNotify={notify} /> : <OwnerDashboardScreen state={state} onNavigate={setActiveScreen} onSelectClinic={(clinicId) => { setSelectedClinicId(clinicId); setActiveScreen(10); }} />) : <DailyReportScreen state={state} onNotify={notify} />)}
       {currentScreenId === 11 && <SettingsScreen state={state} staffUser={staffUser} selectedClinicId={selectedClinicId} onNotify={notify} />}
       {currentScreenId === 12 && (
         <StaffLoginScreen
           currentUser={staffUser}
           onNotify={notify}
-          onNavigate={setActiveScreen}
+          onNavigate={(id) => {
+            if (staffUser?.role === 'owner' && id === 10) setSelectedClinicId(null);
+            setActiveScreen(id);
+          }}
           onLoginSuccess={(user, token, remember = true) => {
             setStaySignedIn(remember);
             setAuthToken(token, remember);
@@ -344,7 +347,10 @@ export default function App() {
             setSelectedPatient(patient);
             setActiveScreen(8);
           }}
-          onNavigate={setActiveScreen}
+          onNavigate={(id) => {
+            if (staffUser?.role === 'owner' && id === 10) setSelectedClinicId(null);
+            setActiveScreen(id);
+          }}
           onLogout={handleLogout}
         >
           {screenContent}
