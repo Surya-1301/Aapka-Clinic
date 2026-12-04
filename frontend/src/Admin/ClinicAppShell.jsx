@@ -150,7 +150,7 @@ export default function ClinicAppShell({
                       isActive ? 'text-emerald-700' : 'text-slate-400'
                     }`}
                   />
-                  <span>{screen.label}</span>
+                  <span>{role === 'owner' && screen.id === 10 ? 'Owner Dashboard' : screen.label}</span>
                 </button>
               );
             })}
