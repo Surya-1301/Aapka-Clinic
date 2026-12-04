@@ -417,11 +417,22 @@ export function SettingsScreen({ state, staffUser, onNotify }) {
   return (
     <div className="w-full flex-1 bg-white sm:flex-none sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
       <div className="bg-emerald-600 px-5 pb-5 pt-6 text-white">
-        <h2 className="text-lg font-bold leading-tight">Settings</h2>
-        <p className="text-xs text-emerald-100">Clinic Admin</p>
+        <h2 className="text-lg font-bold leading-tight">
+          {staffUser?.role === 'owner' ? 'Owner settings' : 'Clinic settings'}
+        </h2>
+        <p className="text-xs text-emerald-100">
+          {staffUser?.role === 'owner'
+            ? 'Manage clinic operations, doctors, staff, and access'
+            : 'Configure this clinic workspace'}
+        </p>
       </div>
 
       <div className="divide-y divide-slate-100 px-5 py-2">
+        {staffUser?.role === 'owner' && (
+          <div className="my-4 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-800">
+            Owner access is enabled across the clinic network. Changes here affect the selected clinic workspace.
+          </div>
+        )}
         {/* Online Token Toggle */}
         <div className="flex items-center justify-between py-4">
           <span className="text-sm font-semibold text-slate-800">Online token</span>
