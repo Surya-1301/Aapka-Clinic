@@ -98,7 +98,7 @@ export default function ClinicAppShell({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[min(82vw,280px)] flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:w-64 lg:translate-x-0 ${
+        className={`${role === 'owner' ? 'hidden' : 'fixed inset-y-0 left-0 z-40 flex w-[min(82vw,280px)] flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:w-64 lg:translate-x-0'} ${
           menuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -193,7 +193,7 @@ export default function ClinicAppShell({
         </div>
       </aside>
 
-      <div className="flex min-h-screen flex-col lg:pl-64">
+      <div className={`flex min-h-screen flex-col ${role === 'owner' ? '' : 'lg:pl-64'}`}>
         <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
