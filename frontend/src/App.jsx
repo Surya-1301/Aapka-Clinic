@@ -31,6 +31,7 @@ import {
 } from './Admin/DoctorTvScreens.jsx';
 import {
   DailyReportScreen,
+  OwnerDashboardScreen,
   SettingsScreen,
   StaffLoginScreen,
 } from './Admin/ClinicAdminScreens.jsx';
@@ -311,7 +312,7 @@ export default function App() {
         />
       )}
       {currentScreenId === 9 && <TVScreen state={state} />}
-      {currentScreenId === 10 && <DailyReportScreen state={state} onNotify={notify} />}
+      {currentScreenId === 10 && (staffUser?.role === 'owner' ? <OwnerDashboardScreen state={state} onNavigate={setActiveScreen} /> : <DailyReportScreen state={state} onNotify={notify} />)}
       {currentScreenId === 11 && <SettingsScreen state={state} staffUser={staffUser} onNotify={notify} />}
       {currentScreenId === 12 && (
         <StaffLoginScreen
