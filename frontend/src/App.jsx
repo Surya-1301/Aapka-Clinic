@@ -31,10 +31,10 @@ import {
 } from './Admin/DoctorTvScreens.jsx';
 import {
   DailyReportScreen,
-  OwnerDashboardScreen,
   SettingsScreen,
   StaffLoginScreen,
 } from './Admin/ClinicAdminScreens.jsx';
+import OwnerDashboardScreen from './Owner/OwnerDashboard.jsx';
 
 function readStoredJson(key) {
   try {
