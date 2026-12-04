@@ -1,0 +1,13 @@
+{
+  "appId": "com.aapkaclinic.doctor",
+  "appName": "Aapka Clinic Doctor",
+  "webDir": "frontend/dist-doctor",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable"
+    }
+  }
+}

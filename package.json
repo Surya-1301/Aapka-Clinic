@@ -8,6 +8,8 @@
     "dev": "node backend/dev.js",
     "build": "vite build --config frontend/vite.config.js",
     "build:patient": "VITE_APP_MODE=patient VITE_API_BASE_URL=https://api.aapkaclinic.dpdns.org vite build --config frontend/vite.config.js --outDir dist-patient",
+    "build:doctor": "VITE_APP_MODE=doctor VITE_API_BASE_URL=https://api.aapkaclinic.dpdns.org vite build --config frontend/vite.config.js --outDir dist-doctor",
+    "cap:sync:doctor": "npm run build:doctor",
     "cap:sync": "npm run build:patient && npx cap sync android",
     "test": "node --test",
     "start": "node backend/index.js"

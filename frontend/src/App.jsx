@@ -12,6 +12,7 @@ import {
 } from './navigation.js';
 
 const IS_PATIENT_APP = import.meta.env.VITE_APP_MODE === 'patient';
+const IS_DOCTOR_APP = import.meta.env.VITE_APP_MODE === 'doctor';
 import {
   TokenBookingScreen,
   TokenConfirmScreen,
@@ -49,7 +50,7 @@ export default function App() {
   const [slowLoad, setSlowLoad] = useState(false);
   const [activeScreen, setActiveScreenState] = useState(() => {
     const initialId = getScreenIdFromPath(window.location.pathname);
-    return IS_PATIENT_APP ? getPatientScreenId(initialId) : initialId;
+    return IS_PATIENT_APP ? getPatientScreenId(initialId) : IS_DOCTOR_APP ? 12 : initialId;
   });
   const [activeToken, setActiveToken] = useState(() => readStoredJson('aapka_clinic_active_token'));
   const [selectedPatient, setSelectedPatient] = useState(() =>
@@ -68,7 +69,7 @@ export default function App() {
   const [toast, setToast] = useState('');
 
   function setActiveScreen(id) {
-    const targetId = IS_PATIENT_APP ? getPatientScreenId(id) : id;
+    const targetId = IS_PATIENT_APP ? getPatientScreenId(id) : IS_DOCTOR_APP ? id : id;
     const meta = SCREENS.find((screen) => screen.id === targetId);
     if (!meta) return;
 
