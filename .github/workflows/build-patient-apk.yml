@@ -1,4 +1,4 @@
-name: Build Patient Android APK
+name: Build Patient Android APK (patient-v)
 
 on:
   workflow_dispatch:
@@ -26,19 +26,21 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build patient bundle & sync Capacitor
-        run: npm run cap:sync
+      - name: Build patient bundle
+        run: npm run build:patient
+
+      - name: Sync Capacitor
+        run: npx cap sync android
 
       - name: Build Debug APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/patient-v.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: patient-v
-          path: android/app/build/outputs/apk/debug/patient-v.apk
+          name: aapka-clinic-patient-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
