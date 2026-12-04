@@ -9,3 +9,8 @@
 .tv-glow {
   text-shadow: 0 0 40px rgba(16, 185, 129, 0.45);
 }
+
+/* The owner clinic view starts directly with its daily report. */
+.rounded-3xl.bg-slate-950 {
+  display: none;
+}
