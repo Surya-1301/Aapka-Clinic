@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { SCREENS, getScreensForRole } from '../navigation.js';
+import { updateStaffAccount } from '../api.js';
 
 const SCREEN_ICONS = {
   4: ClipboardList,
@@ -47,6 +48,10 @@ export default function ClinicAppShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [profileName, setProfileName] = useState(staffUser.name || '');
+  const [profileEmail, setProfileEmail] = useState(staffUser.email || '');
+  const [profileSaving, setProfileSaving] = useState(false);
   const searchBoxRef = useRef(null);
   const screens = getScreensForRole(staffUser.role).filter(
     (screen) => screen.id !== 6 && !(staffUser.role === 'doctor' && screen.id === 9)
@@ -158,7 +163,7 @@ export default function ClinicAppShell({
         </div>
 
         <div className="mt-auto border-t border-slate-100 p-4">
-          <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
+          <button type="button" onClick={() => role === 'owner' && setProfileOpen(true)} className={`flex w-full items-center gap-3 rounded-xl bg-slate-50 p-3 text-left ${role === 'owner' ? 'cursor-pointer hover:bg-emerald-50' : ''}`}>
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-800">
               {String(staffUser.name || '').trim().charAt(0).toUpperCase() || 'S'}
             </div>
@@ -168,16 +173,23 @@ export default function ClinicAppShell({
                 {ROLE_LABELS[role] || role}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onLogout}
+            <span
+              onClick={(event) => { event.stopPropagation(); onLogout(); }}
               aria-label="Log out"
               title="Log out"
               className="rounded-lg p-2 text-slate-500 transition hover:bg-white hover:text-rose-600"
             >
               <LogOut className="h-4 w-4" />
-            </button>
-          </div>
+            </span>
+          </button>
+          {profileOpen && role === 'owner' && (
+            <form onSubmit={async (event) => { event.preventDefault(); setProfileSaving(true); try { await updateStaffAccount(staffUser.id, { name: profileName, email: profileEmail, phone: staffUser.phone, role: 'owner' }); setProfileOpen(false); } finally { setProfileSaving(false); } }} className="mt-2 space-y-2 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
+              <p className="text-xs font-bold text-slate-800">Edit owner details</p>
+              <input required value={profileName} onChange={(e) => setProfileName(e.target.value)} placeholder="Owner name" className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-xs" />
+              <input required type="email" value={profileEmail} onChange={(e) => setProfileEmail(e.target.value)} placeholder="Owner email" className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-xs" />
+              <button disabled={profileSaving} className="w-full rounded-lg bg-emerald-700 py-2 text-xs font-bold text-white">{profileSaving ? 'Saving…' : 'Save details'}</button>
+            </form>
+          )}
         </div>
       </aside>
 
