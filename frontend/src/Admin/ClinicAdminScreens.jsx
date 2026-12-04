@@ -46,7 +46,6 @@ export function DailyReportScreen({ state, onNotify }) {
   const avgDocMins = state.doctors[0]?.avgConsultMins || 5;
   const avgWaitMins = waitingCount > 0 ? Math.max(avgDocMins, Math.round((waitingCount * avgDocMins) / 2)) : avgDocMins;
 
-  const maxCount = Math.max(...state.weeklyStats.map((d) => d.count), 1);
 
   function handleDownloadCsv() {
     const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
@@ -116,35 +115,6 @@ export function DailyReportScreen({ state, onNotify }) {
           <span>Waiting: {waitingCount}</span>
         </div>
 
-        {/* 7-Day Bar Chart */}
-        <div className="mt-7">
-          <div className="flex h-40 items-end justify-between gap-2 px-1">
-            {state.weeklyStats.map((item, idx) => {
-              const isToday = idx === state.weeklyStats.length - 1;
-              const heightPct = Math.max(15, Math.round((item.count / maxCount) * 100));
-              return (
-                <div key={item.day} className="flex flex-1 flex-col items-center gap-1.5">
-                  <span className="text-[10px] font-bold text-slate-500">{item.count}</span>
-                  <div className="flex h-28 w-full items-end">
-                    <div
-                      className={`w-full rounded-t-lg transition-all duration-500 ${
-                        isToday ? 'bg-emerald-600' : 'bg-emerald-200'
-                      }`}
-                      style={{ height: `${heightPct}%` }}
-                    />
-                  </div>
-                  <span
-                    className={`text-[10px] font-semibold ${
-                      isToday ? 'text-emerald-700' : 'text-slate-400'
-                    }`}
-                  >
-                    {getDayLabel(item.day)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
       </div>
     </div>
   );
