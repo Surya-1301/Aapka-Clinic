@@ -36,7 +36,7 @@ const STAFF_ROLE_LABELS = {
   owner: 'Owner',
 };
 
-export function DailyReportScreen({ state, onNotify }) {
+export function DailyReportScreen({ state, onNotify, clinicName }) {
   const todayTokens = state.tokens.filter((t) => t.day === 'today' && t.status !== 'CANCELLED');
   const noShowCount = todayTokens.filter((t) => t.status === 'NO_SHOW').length;
   const completedCount = todayTokens.filter((t) => t.status === 'COMPLETED').length;
@@ -74,7 +74,7 @@ export function DailyReportScreen({ state, onNotify }) {
       <div className="flex items-center justify-between bg-emerald-600 px-5 pb-5 pt-6 text-white">
         <div>
           <h2 className="text-lg font-bold leading-tight">Daily Report</h2>
-          <p className="text-xs text-emerald-100">Clinic Admin · Today</p>
+          <p className="text-xs text-emerald-100">{clinicName || state.clinics?.[0]?.name || 'Clinic Admin'} · Today</p>
         </div>
         <button
           type="button"
