@@ -212,7 +212,7 @@ export default function ClinicAppShell({
             )}
             <div className="min-w-0">
               <h1 className="truncate text-base font-bold text-slate-900">
-                {activePage?.label || clinicName}
+                {role === 'owner' && activeScreen === 10 ? 'Owner Dashboard' : activePage?.label || clinicName}
               </h1>
               <p className="hidden text-xs text-slate-500 sm:block">
                 {clinicName} · {ROLE_LABELS[role] || 'Clinic staff'}
