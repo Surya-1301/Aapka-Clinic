@@ -72,7 +72,7 @@ class ClinicStore {
         const raw = fs.readFileSync(DATA_FILE, 'utf-8');
         parsed = JSON.parse(raw);
         const initial = createInitialData();
-        if (!Array.isArray(parsed.clinics) || parsed.clinics.length === 0) {
+        if (!Array.isArray(parsed.clinics)) {
           parsed.clinics = initial.clinics;
         }
         if (Array.isArray(parsed.doctors)) {
