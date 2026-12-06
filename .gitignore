@@ -2,6 +2,7 @@ node_modules/
 dist/
 frontend/dist/
 frontend/dist-patient/
+frontend/dist-doctor/
 data/
 backend/data/
 .worktrees/
