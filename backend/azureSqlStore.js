@@ -994,6 +994,16 @@ export class AzureSqlStore {
     return visit;
   }
 
+  async deleteClinic(clinicId) {
+    const pool = await this.getPool(this.getPrimaryShardId());
+    const count = await pool.request().query('SELECT COUNT(*) AS total FROM dbo.clinics');
+    if (Number(count.recordset[0]?.total || 0) <= 1) throw new Error('At least one clinic must remain.');
+    const exists = await pool.request().input('id', sql.NVarChar(64), clinicId).query('SELECT id FROM dbo.clinics WHERE id = @id');
+    if (!exists.recordset[0]) throw new Error('Clinic not found.');
+    await pool.request().input('clinicId', sql.NVarChar(64), clinicId).query('DELETE FROM dbo.tokens WHERE clinic_id = @clinicId; DELETE FROM dbo.doctors WHERE clinic_id = @clinicId; DELETE FROM dbo.clinics WHERE id = @clinicId;');
+    this.invalidateSnapshotCache();
+  }
+
   async updateSettings(updates) {
     const primaryPool = await this.getPool(this.getPrimaryShardId());
     const snapshot = await this.getSnapshot();
