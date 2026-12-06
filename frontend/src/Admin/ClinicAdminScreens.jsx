@@ -513,8 +513,8 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
   }
 
   return (
-    <div className="w-full flex-1 bg-white sm:flex-none sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
-      <div className="bg-emerald-600 px-5 pb-5 pt-6 text-white">
+    <div className="w-full flex-1 space-y-4 bg-slate-50 pb-24 sm:flex-none sm:overflow-hidden sm:rounded-2xl sm:pb-0">
+      <div className="rounded-2xl bg-emerald-600 px-6 pb-6 pt-7 text-white shadow-sm">
         <h2 className="text-lg font-bold leading-tight">
           {staffUser?.role === 'owner' ? 'Owner settings' : 'Clinic settings'}
         </h2>

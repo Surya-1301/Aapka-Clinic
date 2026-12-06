@@ -359,7 +359,9 @@ export function TVScreen({ state }) {
   );
   const primaryToken = state.currentToken || activeTokens[0] || null;
   const currentNumber = primaryToken?.number ?? null;
-  const upcoming = state.upcomingTokens.slice(0, 3);
+  const upcoming = (state.upcomingTokens || [])
+    .filter((token) => token.number !== currentNumber)
+    .slice(0, 3);
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -451,10 +453,12 @@ export function TVScreen({ state }) {
           <p className="tv-glow mt-2 text-8xl font-black tracking-tight text-emerald-400 md:text-[7.5rem] leading-none">
             {currentNumber !== null ? `#${currentNumber}` : '—'}
           </p>
-          {primaryToken && (
+          {primaryToken ? (
             <p className="mt-4 text-sm font-medium text-slate-400">
               {primaryToken.opdName} · {primaryToken.patientName}
             </p>
+          ) : (
+            <p className="mt-4 text-sm font-medium text-slate-400">No patient is currently being served</p>
           )}
           {activeTokens.length > 1 && (
             <div className="mt-4 flex flex-wrap gap-2">

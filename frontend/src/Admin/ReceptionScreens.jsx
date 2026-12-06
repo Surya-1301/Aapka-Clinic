@@ -99,7 +99,7 @@ export function TodayQueueScreen({ state, onNotify }) {
           </div>
         </div>
         <span className="text-xs font-bold tracking-widest text-emerald-100">
-          {getDayLabel(dayFilter).toUpperCase()} · {dayAllTokens.length} PATIENTS
+          {dayAllTokens.length} PATIENTS
         </span>
       </div>
 
@@ -124,22 +124,22 @@ export function TodayQueueScreen({ state, onNotify }) {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 bg-slate-50 px-6 py-3">
-        <div className="relative min-w-[200px] flex-1">
+      <div className="grid grid-cols-1 gap-3 border-b border-slate-100 bg-slate-50 px-4 py-4 sm:flex sm:flex-wrap sm:items-center sm:px-6 sm:py-3">
+        <div className="relative min-w-0 flex-1 sm:min-w-[200px]">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by name or token number..."
-            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-emerald-500 focus:outline-none"
+            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs focus:border-emerald-500 focus:outline-none sm:text-sm"
           />
         </div>
 
         <select
           value={doctorFilter}
           onChange={(e) => setDoctorFilter(e.target.value)}
-          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:outline-none"
+          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:outline-none sm:w-auto"
         >
           <option value="all">All doctors</option>
           {state.doctors.map((d) => (
@@ -149,11 +149,11 @@ export function TodayQueueScreen({ state, onNotify }) {
           ))}
         </select>
 
-        <div className="flex rounded-xl border border-slate-200 bg-white p-0.5 text-xs font-semibold">
+        <div className="flex w-full rounded-xl border border-slate-200 bg-white p-0.5 text-xs font-semibold sm:w-auto">
           <button
             type="button"
             onClick={() => setStatusFilter('active')}
-            className={`rounded-lg px-3 py-1.5 ${
+            className={`flex-1 rounded-lg px-3 py-2.5 sm:flex-none sm:py-1.5 ${
               statusFilter === 'active' ? 'bg-slate-900 text-white' : 'text-slate-600'
             }`}
           >
@@ -162,7 +162,7 @@ export function TodayQueueScreen({ state, onNotify }) {
           <button
             type="button"
             onClick={() => setStatusFilter('all')}
-            className={`rounded-lg px-3 py-1.5 ${
+            className={`flex-1 rounded-lg px-3 py-2.5 sm:flex-none sm:py-1.5 ${
               statusFilter === 'all' ? 'bg-slate-900 text-white' : 'text-slate-600'
             }`}
           >

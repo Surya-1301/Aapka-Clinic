@@ -9,6 +9,7 @@ import {
   XCircle,
   AlertTriangle,
   MessageSquare,
+  Smartphone,
   Building2,
   Clock,
   MapPin,
@@ -356,7 +357,7 @@ export function TokenConfirmScreen({ state, activeToken, onViewQueue, onCancelle
           </button>
         )}
 
-        <div className="mt-5 flex w-full items-center justify-between border-t border-slate-100 pt-4 text-xs">
+        <div className="mt-5 grid w-full grid-cols-2 gap-2 border-t border-slate-100 pt-4 text-xs">
           <button
             type="button"
             onClick={() => {
@@ -373,12 +374,28 @@ export function TokenConfirmScreen({ state, activeToken, onViewQueue, onCancelle
             Send on WhatsApp
           </button>
 
+          <button
+            type="button"
+            onClick={() => {
+              if (!token) return;
+              const body = encodeURIComponent(
+                `Your token #${token.number} at ${state.settings.clinicName} is confirmed for ${getDayLabel(token.day)}. Estimated time: ${token.estimatedTime}.`
+              );
+              window.open(`sms:+91${token.phone}?body=${body}`, '_self');
+              onNotify(`SMS delivery opened for +91 ${token.phone}.`);
+            }}
+            className="flex items-center justify-center gap-1.5 rounded-lg bg-slate-50 px-2 py-2 font-medium text-slate-700 hover:bg-slate-100"
+          >
+            <Smartphone className="h-3.5 w-3.5" />
+            Send SMS
+          </button>
+
           {token && token.status !== 'CANCELLED' && token.status !== 'COMPLETED' && (
             <button
               type="button"
               onClick={handleCancel}
               disabled={cancelling}
-              className="flex items-center gap-1 font-medium text-rose-600 hover:text-rose-700"
+              className="col-span-2 flex items-center justify-center gap-1 font-medium text-rose-600 hover:text-rose-700"
             >
               <XCircle className="h-3.5 w-3.5" />
               Cancel token

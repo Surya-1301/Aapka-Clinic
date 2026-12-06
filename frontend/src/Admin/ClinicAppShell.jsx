@@ -215,11 +215,11 @@ export default function ClinicAppShell({
               <Menu className="h-5 w-5" />
             </button>
             {(
-              <a href={role === 'owner' ? '/owner' : role === 'doctor' ? '/doctor' : role === 'reception' ? '/reception' : '/'} aria-label={role === 'owner' ? 'Owner dashboard' : role === 'doctor' ? 'Doctor dashboard' : role === 'reception' ? 'Reception dashboard' : 'Aapka Clinic home'} className="mr-2 inline-flex shrink-0 items-center">
+              <a href={role === 'owner' ? '/owner' : role === 'doctor' ? '/doctor' : role === 'reception' ? '/reception' : '/'} aria-label={role === 'owner' ? 'Owner dashboard' : role === 'doctor' ? 'Doctor dashboard' : role === 'reception' ? 'Reception dashboard' : 'Aapka Clinic home'} className={`mr-2 inline-flex shrink-0 items-center ${role === 'owner' ? '' : 'lg:hidden'}`}>
                 <img src="/logo.png" alt="Aapka Clinic" className="h-9 w-auto object-contain" />
               </a>
             )}
-            {role !== 'owner' && role !== 'doctor' && <div className="min-w-0">
+            {role !== 'owner' && role !== 'doctor' && role !== 'reception' && <div className="min-w-0">
               <h1 className="truncate text-base font-bold text-slate-900">
                 {role === 'owner' && activeScreen === 10 ? 'Owner Dashboard' : activePage?.label || clinicName}
               </h1>
