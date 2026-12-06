@@ -197,6 +197,13 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
   const [ownerEmail, setOwnerEmail] = useState(staffUser?.email || '');
   const [ownerPhone, setOwnerPhone] = useState(staffUser?.phone || '');
   const [savingOwnerProfile, setSavingOwnerProfile] = useState(false);
+  const doctorProfile = doctors.find((doc) => doc.id === staffUser?.doctorId) || doctors[0];
+  const [editingDoctorProfile, setEditingDoctorProfile] = useState(false);
+  const [doctorProfileName, setDoctorProfileName] = useState(doctorProfile?.name || '');
+  const [doctorProfileOpd, setDoctorProfileOpd] = useState(doctorProfile?.opdName || '');
+  const [doctorProfileTiming, setDoctorProfileTiming] = useState(doctorProfile?.timing || '');
+  const [doctorProfileMins, setDoctorProfileMins] = useState(String(doctorProfile?.avgConsultMins || 5));
+  const [savingDoctorProfile, setSavingDoctorProfile] = useState(false);
 
   const [staffList, setStaffList] = useState([]);
   const [showAddStaff, setShowAddStaff] = useState(false);
@@ -421,10 +428,30 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
     }
   }
 
+  async function handleSaveDoctorProfile(e) {
+    e.preventDefault();
+    if (!doctorProfile?.id || !doctorProfileName.trim()) return;
+    setSavingDoctorProfile(true);
+    try {
+      await updateDoctor(doctorProfile.id, {
+        name: doctorProfileName.trim(),
+        opdName: doctorProfileOpd.trim(),
+        timing: doctorProfileTiming.trim(),
+        avgConsultMins: Number(doctorProfileMins) || 5,
+      });
+      setEditingDoctorProfile(false);
+      onNotify('Doctor profile updated.');
+    } catch (err) {
+      onNotify(err.message);
+    } finally {
+      setSavingDoctorProfile(false);
+    }
+  }
+
   if (staffUser?.role === 'owner') {
     return (
-      <div className="w-full flex-1 space-y-5 bg-slate-50 sm:flex-none sm:rounded-2xl">
-        <button type="button" onClick={onBack} className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm hover:border-emerald-400 hover:text-emerald-700">←&nbsp; Back</button>
+      <div className="w-full flex-1 space-y-5 bg-slate-50 pb-24 sm:flex-none sm:rounded-2xl sm:pb-0">
+        <button type="button" onClick={onBack} className="ml-1 mt-2 inline-flex items-center rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 shadow-sm hover:border-emerald-400 hover:text-emerald-700">←&nbsp; Back</button>
         <div className="rounded-2xl bg-white p-6 shadow-sm sm:p-7">
           <div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Owner settings</p><h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Account & security</h2><p className="mt-2 text-sm text-slate-500">Manage your owner profile and secure access to the clinic network.</p></div><div className="hidden rounded-2xl bg-emerald-50 p-3 text-emerald-700 sm:block"><ShieldCheck className="h-6 w-6" /></div></div>
         </div>
@@ -453,6 +480,34 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
             <button type="submit" disabled={changingPwd} className="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-60">{changingPwd ? 'Saving…' : 'Change password'}</button>
           </form>
         </div>
+      </div>
+    );
+  }
+
+  if (staffUser?.role === 'doctor') {
+    return (
+      <div className="w-full flex-1 space-y-5 bg-slate-50 pb-24 sm:flex-none sm:rounded-2xl sm:pb-0">
+        <button type="button" onClick={onBack} className="ml-1 mt-2 inline-flex items-center rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 shadow-sm hover:border-emerald-400 hover:text-emerald-700">←&nbsp; Back</button>
+        <div className="rounded-2xl bg-white p-6 shadow-sm sm:p-7">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Doctor settings</p>
+          <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Profile & security</h2>
+          <p className="mt-2 text-sm text-slate-500">Manage your clinical profile and account access.</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-400">Doctor profile</p>
+              <div className="mt-3 flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-sm font-black text-emerald-700">{(doctorProfile?.name || staffUser.name || 'D').slice(0, 1).toUpperCase()}</div>
+                <div><p className="font-bold text-slate-900">{doctorProfile?.name || staffUser.name}</p><p className="text-sm text-slate-500">{staffUser.email || staffUser.phone}</p></div>
+              </div>
+            </div>
+            <button type="button" onClick={() => setEditingDoctorProfile((value) => !value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-sm hover:border-emerald-400 hover:text-emerald-700">{editingDoctorProfile ? 'Cancel' : 'Edit profile'}</button>
+          </div>
+          {!editingDoctorProfile && doctorProfile && <div className="mt-5 grid gap-3 rounded-xl bg-slate-50 p-4 text-sm sm:grid-cols-3"><div><p className="text-xs font-semibold uppercase text-slate-400">Department</p><p className="mt-1 font-semibold text-slate-800">{doctorProfile.opdName || 'General OPD'}</p></div><div><p className="text-xs font-semibold uppercase text-slate-400">OPD timing</p><p className="mt-1 font-semibold text-slate-800">{doctorProfile.timing || 'Not set'}</p></div><div><p className="text-xs font-semibold uppercase text-slate-400">Consultation</p><p className="mt-1 font-semibold text-slate-800">{doctorProfile.avgConsultMins || 5} min average</p></div></div>}
+          {editingDoctorProfile && <form onSubmit={handleSaveDoctorProfile} className="mt-5 grid gap-2 sm:grid-cols-2"><input required value={doctorProfileName} onChange={(e) => setDoctorProfileName(e.target.value)} placeholder="Full name" className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /><input value={doctorProfileOpd} onChange={(e) => setDoctorProfileOpd(e.target.value)} placeholder="Department / OPD" className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /><input value={doctorProfileTiming} onChange={(e) => setDoctorProfileTiming(e.target.value)} placeholder="OPD timing" className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /><input type="number" min={1} max={60} value={doctorProfileMins} onChange={(e) => setDoctorProfileMins(e.target.value)} placeholder="Average consultation minutes" className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /><button type="submit" disabled={savingDoctorProfile} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60 sm:col-span-2">{savingDoctorProfile ? 'Saving…' : 'Save profile'}</button></form>}
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"><p className="text-sm font-bold text-slate-800">Password & security</p><p className="mt-1 text-xs text-slate-500">Use a strong password to protect your doctor account.</p><div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end"><form onSubmit={handleChangePassword} className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[1fr_1fr_auto]"><input type="password" required value={currentPwd} onChange={(e) => setCurrentPwd(e.target.value)} placeholder="Current password" className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /><input type="password" required minLength={4} value={newPwd} onChange={(e) => setNewPwd(e.target.value)} placeholder="New password" className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /><button type="submit" disabled={changingPwd} className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white">{changingPwd ? 'Saving…' : 'Change password'}</button></form><button type="button" onClick={onLogout} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-rose-200 px-4 py-2.5 text-sm font-bold text-rose-600 hover:bg-rose-50"><LogOut className="h-4 w-4" /> Log out</button></div></div>
       </div>
     );
   }
@@ -949,6 +1004,7 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
             </button>
           </form>
         </div>
+        <div className="border-t border-slate-100 py-4"><button type="button" onClick={onLogout} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 py-2.5 text-xs font-bold text-rose-600 hover:bg-rose-50"><LogOut className="h-4 w-4" /> Log out</button></div>
       </div>
     </div>
   );
@@ -1004,7 +1060,7 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
   }
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-white px-5 py-6 sm:mx-auto sm:min-h-0 sm:max-w-md sm:rounded-3xl sm:border sm:border-slate-200 sm:p-8 sm:shadow-sm">
+    <div className="mx-auto flex min-h-screen w-full flex-col justify-center bg-white px-5 py-6 sm:min-h-0 sm:max-w-md sm:rounded-3xl sm:border sm:border-slate-200 sm:p-8 sm:shadow-sm">
       <div className="flex items-center">
         <img
           src="/logo.png"

@@ -365,7 +365,7 @@ export default function App() {
           className={`min-h-screen bg-gradient-to-br from-slate-100 via-slate-50 to-emerald-50/40 p-0 sm:px-4 sm:py-8 ${
             IS_PATIENT_APP ? 'pb-12 sm:pb-8' : ''
           } ${
-            currentScreenId === 12 ? 'sm:flex sm:items-center sm:justify-center' : ''
+            currentScreenId === 12 ? 'flex items-center justify-center' : ''
           }`}
         >
           {screenContent}

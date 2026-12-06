@@ -1,4 +1,4 @@
-name: Build Patient Android APK (patient-v)
+name: Build Patient Android APK
 
 on:
   workflow_dispatch:

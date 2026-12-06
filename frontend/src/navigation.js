@@ -64,7 +64,7 @@ export function getScreensForRole(role) {
     );
   }
   if (['RECEPTION', 'DOCTOR'].includes(normalizedRole)) {
-    return SCREENS.filter((screen) => screen.role === normalizedRole || screen.id === 9);
+    return SCREENS.filter((screen) => screen.role === normalizedRole || [9, 11].includes(screen.id));
   }
   return SCREENS.filter((screen) => screen.role === normalizedRole);
 }
