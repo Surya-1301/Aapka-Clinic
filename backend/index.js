@@ -39,6 +39,11 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 
+app.delete('/api/clinics/:id', requireAuth(['owner']), async (req, res) => {
+  try { await store.deleteClinic(req.params.id); await broadcastUpdate(); res.status(204).end(); }
+  catch (err) { res.status(400).json({ error: err.message }); }
+});
+
 // SSE clients
 const sseClients = new Set();
 

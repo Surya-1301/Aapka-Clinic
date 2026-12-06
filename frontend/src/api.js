@@ -94,6 +94,12 @@ export async function updateSettings(payload) {
   return parseJsonResponse(res, 'Failed to update settings');
 }
 
+export async function deleteClinic(clinicId) {
+  const res = await fetch(getApiUrl(`/api/clinics/${clinicId}`), { method: 'DELETE', headers: authHeaders() });
+  if (!res.ok) return parseJsonResponse(res, 'Clinic deletion failed');
+  return true;
+}
+
 export async function addDoctor(payload) {
   const res = await fetch(getApiUrl('/api/doctors'), {
     method: 'POST',
