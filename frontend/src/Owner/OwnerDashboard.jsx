@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, BarChart3, Building2, CheckCircle2, Plus, ShieldCheck, Pencil, Trash2 } from 'lucide-react';
-import { fetchStaff, createStaffAccount, deleteClinic as deleteClinicApi } from '../api.js';
+import { fetchStaff, deleteClinic as deleteClinicApi } from '../api.js';
 import { DailyReportScreen } from '../Admin/ClinicAdminScreens.jsx';
 
 export default function OwnerDashboard({ state, onNavigate, onSelectClinic }) {
@@ -42,12 +42,6 @@ export default function OwnerDashboard({ state, onNavigate, onSelectClinic }) {
     const duplicate = clinics.some((item) => item.id !== editingClinic?.id && item.name.trim().toLowerCase() === form.name.trim().toLowerCase());
     if (duplicate) { window.alert('A clinic with this name already exists. Please choose a unique name.'); return; }
     const clinic = { ...form, id: editingClinic?.id || createClinicId(), onlineTokenEnabled: true };
-    try {
-      await createStaffAccount({ name: `${form.name} Admin`, email: form.email, password: form.password || 'Rebel_0102', role: 'clinic_admin', phone: form.phone });
-    } catch (error) {
-      window.alert(error.message || 'Unable to create clinic admin account.');
-      return;
-    }
     setClinics((prev) => editingClinic ? prev.map((item) => item.id === editingClinic.id ? { ...item, ...clinic } : item) : [...prev, clinic]);
     setEditingClinic(null); setShowRegister(false); setForm({ name: '', specialty: '', address: '', phone: '', email: '', password: '' });
   };
