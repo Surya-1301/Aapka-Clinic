@@ -97,12 +97,20 @@ export default function App() {
     const accessibleScreen = IS_PATIENT_APP
       ? getPatientScreenId(activeScreen)
       : getAccessibleScreenId(activeScreen, staffUser);
-    if (accessibleScreen === activeScreen) return;
+    if (accessibleScreen === activeScreen) {
+      if (staffUser?.role === 'owner' && activeScreen === 10 && window.location.pathname !== '/owner') {
+        window.history.replaceState({ screenId: 10 }, '', '/owner');
+      }
+      return;
+    }
 
     const meta = SCREENS.find((screen) => screen.id === accessibleScreen);
     if (!meta) return;
     setActiveScreenState(accessibleScreen);
-    window.history.replaceState({ screenId: accessibleScreen }, '', meta.path);
+    const ownerPath = staffUser?.role === 'owner'
+      ? (accessibleScreen === 11 ? '/owner/settings' : accessibleScreen === 10 ? '/owner' : meta.path)
+      : meta.path;
+    window.history.replaceState({ screenId: accessibleScreen }, '', ownerPath);
   }, [activeScreen, staffUser]);
 
   useEffect(() => {

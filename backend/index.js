@@ -268,6 +268,10 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(401).json({ error: 'Incorrect password.' });
     }
 
+    if (staff.role !== 'owner') {
+      return res.status(401).json({ error: 'This staff account is no longer active.' });
+    }
+
     loginRateLimiter.reset(rateKey);
     const { passwordHash: _ignored, ...safeUser } = staff;
     const token = signAuthToken(safeUser);

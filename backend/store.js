@@ -140,7 +140,6 @@ class ClinicStore {
   }
 
   deleteClinic(clinicId) {
-    if (this.data.clinics.length <= 1) throw new Error('At least one clinic must remain.');
     if (!this.data.clinics.some((clinic) => clinic.id === clinicId)) throw new Error('Clinic not found.');
     this.data.clinics = this.data.clinics.filter((clinic) => clinic.id !== clinicId);
     this.data.doctors = this.data.doctors.filter((doctor) => doctor.clinicId !== clinicId);
