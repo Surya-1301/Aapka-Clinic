@@ -441,7 +441,8 @@ class ClinicStore {
 
     if (!nextEmail.includes('@')) throw new Error('Valid email is required.');
     if (nextPhone.length < 10) throw new Error('Valid 10-digit phone number is required.');
-    if (!['reception', 'doctor', 'clinic_admin'].includes(nextRole)) {
+    // Owners can update their own profile details, but their role must remain owner.
+    if (!['reception', 'doctor', 'clinic_admin', 'owner'].includes(nextRole)) {
       throw new Error('Invalid staff role.');
     }
 
