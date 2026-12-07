@@ -45,7 +45,29 @@ app.delete('/api/clinics/:id', requireAuth(['owner']), async (req, res) => {
 });
 
 app.post('/api/clinics', requireAuth(['owner']), async (req, res) => {
-  try { const clinic = await store.upsertClinic(req.body || {}); await broadcastUpdate(); res.status(201).json(clinic); }
+  try {
+    const payload = req.body || {};
+    const clinic = await store.upsertClinic(payload);
+    let initialPassword = null;
+    if (payload.email) {
+      const existingStaff = await store.findStaffByIdentifier({ email: String(payload.email).trim().toLowerCase() });
+      if (!existingStaff) {
+        initialPassword = String(payload.password || '').trim();
+        if (!initialPassword) {
+          initialPassword = `Clinic-${Math.random().toString(36).slice(2, 10)}!`;
+        }
+        await store.createStaffAccount({
+          name: `${payload.name || 'Clinic'} Admin`,
+          email: payload.email,
+          phone: payload.phone,
+          role: 'clinic_admin',
+          password: initialPassword,
+        });
+      }
+    }
+    await broadcastUpdate();
+    res.status(201).json({ ...clinic, initialPassword });
+  }
   catch (err) { res.status(400).json({ error: err.message }); }
 });
 
@@ -273,7 +295,7 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(401).json({ error: 'Incorrect password.' });
     }
 
-    if (staff.role !== 'owner') {
+    if (!['owner', 'clinic_admin'].includes(staff.role)) {
       return res.status(401).json({ error: 'This staff account is no longer active.' });
     }
 

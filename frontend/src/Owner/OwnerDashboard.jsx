@@ -42,7 +42,9 @@ export default function OwnerDashboard({ state, onNavigate, onSelectClinic }) {
     const duplicate = clinics.some((item) => item.id !== editingClinic?.id && item.name.trim().toLowerCase() === form.name.trim().toLowerCase());
     if (duplicate) { window.alert('A clinic with this name already exists. Please choose a unique name.'); return; }
     const clinic = { ...form, id: editingClinic?.id || createClinicId(), onlineTokenEnabled: true };
-    try { await saveClinicApi(clinic); } catch (error) { window.alert(error.message || 'Unable to save clinic.'); return; }
+    let saved;
+    try { saved = await saveClinicApi(clinic); } catch (error) { window.alert(error.message || 'Unable to save clinic.'); return; }
+    if (saved?.initialPassword) window.alert(`Clinic admin login created.\nEmail: ${clinic.email}\nOne-time password: ${saved.initialPassword}`);
     setClinics((prev) => editingClinic ? prev.map((item) => item.id === editingClinic.id ? { ...item, ...clinic } : item) : [...prev, clinic]);
     setEditingClinic(null); setShowRegister(false); setForm({ name: '', specialty: '', address: '', phone: '', email: '', password: '' });
   };
