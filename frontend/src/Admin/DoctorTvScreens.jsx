@@ -63,7 +63,7 @@ export function NextPatientScreen({ state, staffUser, onOpenHistory, onNotify })
           <Stethoscope className="h-5 w-5 text-emerald-400" />
           <h2 className="text-base font-bold">Doctor Panel</h2>
         </div>
-        <select
+        {state.doctors.length > 1 && <select
           value={effectiveDoctorId}
           onChange={(e) => setDoctorId(e.target.value)}
           className="rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 focus:outline-none"
@@ -73,7 +73,7 @@ export function NextPatientScreen({ state, staffUser, onOpenHistory, onNotify })
               {d.name}
             </option>
           ))}
-        </select>
+        </select>}
       </div>
 
       <div className="p-6">
@@ -204,7 +204,7 @@ export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, 
       {/* Dark Navy Header */}
       <div className="flex items-center justify-between bg-[#0F172A] px-5 py-4 text-white">
         <h2 className="text-base font-bold">Patient History</h2>
-        <select
+        {state.patients.length > 1 && <select
           value={patient?.id || ''}
           onChange={(e) => {
             const found = state.patients.find((p) => p.id === e.target.value);
@@ -217,7 +217,7 @@ export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, 
               {p.name}
             </option>
           ))}
-        </select>
+        </select>}
       </div>
 
       <div className="p-5">

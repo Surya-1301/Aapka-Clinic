@@ -222,7 +222,7 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
 
   useEffect(() => {
     fetchStaff()
-      .then((list) => setStaffList(list))
+      .then((list) => setStaffList(list.filter((member) => member.role !== 'owner')))
       .catch(() => {});
   }, []);
 
@@ -237,7 +237,7 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
         password: staffPwd,
         doctorId: doctors[0]?.id,
       });
-      setStaffList((prev) => [...prev, created]);
+      if (created.role !== 'owner') setStaffList((prev) => [...prev, created]);
       setStaffName('');
       setStaffEmail('');
       setStaffPhone('');
@@ -513,8 +513,8 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
   }
 
   return (
-    <div className="w-full flex-1 space-y-4 bg-slate-50 pb-24 sm:flex-none sm:overflow-hidden sm:rounded-2xl sm:pb-0">
-      <div className="rounded-2xl bg-emerald-600 px-6 pb-6 pt-7 text-white shadow-sm">
+    <div className="mx-auto w-full max-w-6xl flex-1 space-y-5 bg-slate-50 pb-24 sm:flex-none sm:overflow-hidden sm:rounded-2xl sm:pb-0">
+      <div className="rounded-2xl bg-gradient-to-r from-emerald-700 to-emerald-600 px-6 pb-7 pt-7 text-white shadow-sm sm:px-8">
         <h2 className="text-lg font-bold leading-tight">
           {staffUser?.role === 'owner' ? 'Owner settings' : 'Clinic settings'}
         </h2>
@@ -525,7 +525,7 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
         </p>
       </div>
 
-      <div className="divide-y divide-slate-100 px-5 py-2">
+      <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white px-5 py-2 shadow-sm sm:px-8">
         {staffUser?.role === 'owner' && (
           <div className="my-4 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-800">
             Owner access is enabled across the clinic network. These options apply to {selectedClinic?.name || 'the selected clinic'}.
@@ -786,9 +786,9 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
 
           <div className="mt-3 space-y-2">
             {staffList.map((member) => (
-              <div key={member.id} className="rounded-xl bg-slate-50 px-3 py-2 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
+              <div key={member.id} className="rounded-xl bg-slate-50 px-3 py-3 text-xs">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0 flex-1">
                     <p className="truncate font-bold text-slate-800">
                       {member.name} ·{' '}
                       <span className="font-semibold text-emerald-700">
@@ -799,7 +799,7 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
                       {member.email} · +91 {member.phone}
                     </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
                     <button
                       type="button"
                       onClick={() => {

@@ -322,7 +322,8 @@ app.post('/api/auth/change-password', requireAuth(['clinic_admin', 'owner']), as
 // List staff accounts (admin only)
 app.get('/api/staff', requireAuth(['clinic_admin', 'owner']), async (_req, res) => {
   try {
-    res.json(await store.listStaff());
+    const staff = await store.listStaff();
+    res.json(_req.authUser.role === 'owner' ? staff : staff.filter((member) => member.role !== 'owner'));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

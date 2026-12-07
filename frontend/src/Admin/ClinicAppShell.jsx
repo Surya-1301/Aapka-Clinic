@@ -173,9 +173,9 @@ export default function ClinicAppShell({
               {String(staffUser.name || '').trim().charAt(0).toUpperCase() || 'S'}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-bold text-slate-800">{staffUser.name}</p>
+              <p className="truncate text-xs font-bold text-slate-800">{role === 'clinic_admin' ? clinicName : staffUser.name}</p>
               <p className="text-[11px] font-medium capitalize text-slate-500">
-                {ROLE_LABELS[role] || role}
+                {role === 'clinic_admin' ? 'Admin' : ROLE_LABELS[role] || role}
               </p>
             </div>
             <span
@@ -198,9 +198,8 @@ export default function ClinicAppShell({
         </div>
       </aside>
 
-      {role !== 'owner' && <nav aria-label="Mobile staff navigation" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-slate-200 bg-white/95 px-3 py-2 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] backdrop-blur-md lg:hidden">
-        {screens.slice(0, 2).map((screen) => { const Icon = SCREEN_ICONS[screen.id] || ClipboardList; const isActive = screen.id === activeNavScreen; return <button key={screen.id} type="button" onClick={() => navigateTo(screen.id)} className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-semibold ${isActive ? 'text-emerald-700' : 'text-slate-500'}`}><Icon className="h-5 w-5" /><span>{screen.label}</span></button>; })}
-        <button type="button" onClick={() => navigateTo(11)} className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-semibold ${activeScreen === 11 ? 'text-emerald-700' : 'text-slate-500'}`}><Settings className="h-5 w-5" /><span>Settings</span></button>
+      {role !== 'owner' && <nav aria-label="Mobile staff navigation" className="fixed inset-x-0 bottom-0 z-40 flex justify-center gap-3 overflow-x-auto border-t border-slate-200 bg-white/95 px-2 py-2 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] backdrop-blur-md lg:hidden">
+        {screens.filter((screen) => screen.id === 10 || screen.id === 11).map((screen) => { const Icon = SCREEN_ICONS[screen.id] || ClipboardList; const isActive = screen.id === activeNavScreen; return <button key={screen.id} type="button" onClick={() => navigateTo(screen.id)} className={`flex min-w-[110px] shrink-0 flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-semibold ${isActive ? 'bg-emerald-50 text-emerald-700' : 'text-slate-500'}`}><Icon className="h-6 w-6" /><span>{screen.label}</span></button>; })}
       </nav>}
       <div className={`flex min-h-screen flex-col pb-20 lg:pb-0 ${role === 'owner' ? '' : 'lg:pl-64'}`}>
         <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
@@ -210,7 +209,7 @@ export default function ClinicAppShell({
               aria-label="Open navigation"
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen(true)}
-              className="hidden rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -219,14 +218,6 @@ export default function ClinicAppShell({
                 <img src="/logo.png" alt="Aapka Clinic" className="h-9 w-auto object-contain" />
               </a>
             )}
-            {role !== 'owner' && role !== 'doctor' && role !== 'reception' && <div className="min-w-0">
-              <h1 className="truncate text-base font-bold text-slate-900">
-                {role === 'owner' && activeScreen === 10 ? 'Owner Dashboard' : activePage?.label || clinicName}
-              </h1>
-              <p className="hidden text-xs text-slate-500 sm:block">
-                {clinicName} · {ROLE_LABELS[role] || 'Clinic staff'}
-              </p>
-            </div>}
           </div>
 
           <div ref={searchBoxRef} className={`relative shrink-0 ${activeScreen === 11 ? 'hidden' : ''}`}>
