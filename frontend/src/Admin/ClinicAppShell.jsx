@@ -103,7 +103,7 @@ export default function ClinicAppShell({
       )}
 
       <aside
-        className={`${role === 'owner' ? 'hidden' : 'fixed inset-y-0 left-0 z-40 flex w-[min(82vw,280px)] flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:w-64 lg:translate-x-0'} ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[min(82vw,280px)] flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:w-64 lg:translate-x-0 ${role === 'owner' ? 'hidden' : ''} ${
           menuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -198,13 +198,13 @@ export default function ClinicAppShell({
         </div>
       </aside>
 
-      {role !== 'owner' && <nav aria-label="Mobile staff navigation" className="fixed inset-x-0 bottom-0 z-40 flex justify-center gap-3 overflow-x-auto border-t border-slate-200 bg-white/95 px-2 py-2 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] backdrop-blur-md lg:hidden">
+      <nav aria-label="Mobile staff navigation" className="fixed inset-x-0 bottom-0 z-40 flex justify-center gap-3 overflow-x-auto border-t border-slate-200 bg-white/95 px-2 py-2 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] backdrop-blur-md lg:hidden">
         {screens.filter((screen) => screen.id === 10 || screen.id === 11).map((screen) => { const Icon = SCREEN_ICONS[screen.id] || ClipboardList; const isActive = screen.id === activeNavScreen; return <button key={screen.id} type="button" onClick={() => navigateTo(screen.id)} className={`flex min-w-[110px] shrink-0 flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-semibold ${isActive ? 'bg-emerald-50 text-emerald-700' : 'text-slate-500'}`}><Icon className="h-6 w-6" /><span>{screen.label}</span></button>; })}
-      </nav>}
+      </nav>
       <div className={`flex min-h-screen flex-col pb-20 lg:pb-0 ${role === 'owner' ? '' : 'lg:pl-64'}`}>
-        <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-slate-200/80 bg-white/90 px-3 backdrop-blur-md sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <button
+            {role !== 'owner' && <button
               type="button"
               aria-label="Open navigation"
               aria-expanded={menuOpen}
@@ -212,16 +212,16 @@ export default function ClinicAppShell({
               className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
             >
               <Menu className="h-5 w-5" />
-            </button>
+            </button>}
             {(
               <a href={role === 'owner' ? '/owner' : role === 'doctor' ? '/doctor' : role === 'reception' ? '/reception' : '/'} aria-label={role === 'owner' ? 'Owner dashboard' : role === 'doctor' ? 'Doctor dashboard' : role === 'reception' ? 'Reception dashboard' : 'Aapka Clinic home'} className={`mr-2 inline-flex shrink-0 items-center ${role === 'owner' ? '' : 'lg:hidden'}`}>
-                <img src="/logo.png" alt="Aapka Clinic" className="h-9 w-auto object-contain" />
+                <img src="/logo.png" alt="Aapka Clinic" className="h-8 w-auto object-contain sm:h-9" />
               </a>
             )}
           </div>
 
           <div ref={searchBoxRef} className={`relative shrink-0 ${activeScreen === 11 ? 'hidden' : ''}`}>
-            <div className="flex w-44 items-center rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/20 sm:w-64 md:w-72">
+            <div className="flex w-36 items-center rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/20 sm:w-64 md:w-72">
               <Search className="mr-2 h-4 w-4 shrink-0 text-slate-400" />
               <input
                 type="search"

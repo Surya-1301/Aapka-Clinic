@@ -451,9 +451,9 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
   if (staffUser?.role === 'owner') {
     return (
       <div className="w-full flex-1 space-y-5 bg-slate-50 pb-24 sm:flex-none sm:rounded-2xl sm:pb-0">
-        <button type="button" onClick={onBack} className="ml-1 mt-2 inline-flex items-center rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 shadow-sm hover:border-emerald-400 hover:text-emerald-700">←&nbsp; Back</button>
-        <div className="rounded-2xl bg-white p-6 shadow-sm sm:p-7">
-          <div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Owner settings</p><h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Account & security</h2><p className="mt-2 text-sm text-slate-500">Manage your owner profile and secure access to the clinic network.</p></div><div className="hidden rounded-2xl bg-emerald-50 p-3 text-emerald-700 sm:block"><ShieldCheck className="h-6 w-6" /></div></div>
+        <button type="button" onClick={onBack} className="ml-1 mt-2 hidden items-center rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 shadow-sm hover:border-emerald-400 hover:text-emerald-700 sm:inline-flex">←&nbsp; Back</button>
+        <div className="relative overflow-hidden rounded-3xl border border-slate-900/20 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-6 text-white shadow-lg sm:p-8">
+          <div className="pl-2 sm:pl-3"><p className="text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-300">Owner settings</p><h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Your account</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">Update your profile and keep your clinic access secure.</p></div>
         </div>
         <div className="hidden grid gap-4 lg:grid-cols-2">
           {(state.clinics || []).map((clinic) => (
@@ -466,7 +466,7 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
         </div>
         <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 p-5 shadow-sm sm:p-6">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-400">Owner profile</p>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-sm font-black text-emerald-700">{(staffUser.name || 'O').slice(0, 1).toUpperCase()}</div><div><p className="font-bold text-slate-900">{staffUser.name}</p><p className="text-sm text-slate-500">{staffUser.email || staffUser.phone}</p></div></div><div className="flex items-center gap-2"><button type="button" onClick={() => setEditingOwnerProfile((value) => !value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-sm hover:border-emerald-400 hover:text-emerald-700">{editingOwnerProfile ? 'Cancel' : 'Edit profile'}</button><button type="button" onClick={onLogout} className="rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50">Log out</button></div></div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><div className="flex min-w-0 items-start gap-3"><div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-black text-emerald-700">{(staffUser.name || 'O').slice(0, 1).toUpperCase()}</div><div className="min-w-0"><p className="font-bold text-slate-900">{staffUser.name}</p><p className="truncate text-sm text-slate-500">{staffUser.email || staffUser.phone}</p><div className="mt-3 flex items-center gap-2 md:hidden"><button type="button" onClick={() => setEditingOwnerProfile((value) => !value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-sm hover:border-emerald-400 hover:text-emerald-700">{editingOwnerProfile ? 'Cancel' : 'Edit profile'}</button><button type="button" onClick={onLogout} className="rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50">Log out</button></div></div></div><div className="hidden items-center gap-2 md:flex"><button type="button" onClick={() => setEditingOwnerProfile((value) => !value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-sm hover:border-emerald-400 hover:text-emerald-700">{editingOwnerProfile ? 'Cancel' : 'Edit profile'}</button><button type="button" onClick={onLogout} className="rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50">Log out</button></div></div>
           {editingOwnerProfile && <form onSubmit={handleSaveOwnerProfile} className="mt-5 grid gap-2 sm:grid-cols-3">
             <input required value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Full name" className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
             <input required type="email" value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} placeholder="Email" className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
@@ -487,7 +487,7 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
   if (staffUser?.role === 'doctor') {
     return (
       <div className="w-full flex-1 space-y-5 bg-slate-50 pb-24 sm:flex-none sm:rounded-2xl sm:pb-0">
-        <button type="button" onClick={onBack} className="ml-1 mt-2 inline-flex items-center rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 shadow-sm hover:border-emerald-400 hover:text-emerald-700">←&nbsp; Back</button>
+        <button type="button" onClick={onBack} className="ml-1 mt-2 hidden items-center rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 shadow-sm hover:border-emerald-400 hover:text-emerald-700 sm:inline-flex">←&nbsp; Back</button>
         <div className="rounded-2xl bg-white p-6 shadow-sm sm:p-7">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Doctor settings</p>
           <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Profile & security</h2>
@@ -1060,19 +1060,19 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
   }
 
   return (
-    <div className="mx-auto flex min-h-screen w-full flex-col justify-center bg-white px-5 py-6 sm:min-h-0 sm:max-w-md sm:rounded-3xl sm:border sm:border-slate-200 sm:p-8 sm:shadow-sm">
+    <div className="mx-auto flex min-h-screen w-full max-w-2xl flex-col justify-start rounded-none border-0 bg-gradient-to-b from-white via-white to-slate-50 px-5 pb-8 pt-6 shadow-none sm:min-h-0 sm:w-full sm:justify-center sm:rounded-3xl sm:border sm:border-slate-200 sm:p-10 sm:shadow-sm">
       <div className="flex items-center">
         <img
           src="/logo.png"
           alt="Aapka Clinic"
-          className="h-11 w-auto object-contain"
+          className="h-14 w-auto object-contain"
         />
       </div>
 
       <div className="mt-8">
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Staff sign in</h2>
-        <p className="mt-1.5 text-sm leading-6 text-slate-600">
-          Sign in with your registered email or mobile number to manage clinic operations.
+        <h2 className="text-3xl font-bold tracking-tight text-slate-900">Welcome back</h2>
+        <p className="mt-2 max-w-xl text-base leading-7 text-slate-600">
+          Sign in securely to access your clinic workspace.
         </p>
       </div>
 
@@ -1138,7 +1138,7 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
                 autoComplete="username"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="name@aapkaclinic.com or 10-digit mobile"
+                placeholder="Enter email or mobile number"
                 className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
               />
             </div>
