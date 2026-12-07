@@ -23,6 +23,10 @@ jobs:
           key: ${{ secrets.ORACLE_SSH_PRIVATE_KEY }}
           script: |
             set -e
+            if [ ! -d "${{ secrets.ORACLE_APP_PATH }}/.git" ]; then
+              mkdir -p "$(dirname "${{ secrets.ORACLE_APP_PATH }}")"
+              git clone https://github.com/Surya-1301/Aapka-Clinic.git "${{ secrets.ORACLE_APP_PATH }}"
+            fi
             cd "${{ secrets.ORACLE_APP_PATH }}"
             git pull origin main
             npm ci --omit=dev
