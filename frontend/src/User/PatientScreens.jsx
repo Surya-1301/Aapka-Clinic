@@ -8,8 +8,6 @@ import {
   Bell,
   XCircle,
   AlertTriangle,
-  MessageSquare,
-  Smartphone,
   Building2,
   Clock,
   MapPin,
@@ -366,39 +364,7 @@ export function TokenConfirmScreen({ state, activeToken, onViewQueue, onCancelle
           </button>
         )}
 
-        <div className="mt-5 grid w-full grid-cols-2 gap-2 border-t border-slate-100 pt-4 text-xs">
-          <button
-            type="button"
-            onClick={() => {
-              if (!token) return;
-              const msg = encodeURIComponent(
-                `Hello ${token.patientName}, your token #${token.number} for ${token.opdName} at ${state.settings.clinicName} is confirmed for ${getDayLabel(token.day)}. Estimated time: ${token.estimatedTime}.`
-              );
-              window.open(`https://wa.me/91${token.phone}?text=${msg}`, '_blank', 'noopener,noreferrer');
-              onNotify(`WhatsApp message opened for +91 ${token.phone}.`);
-            }}
-            className="flex items-center gap-1.5 font-medium text-emerald-700 hover:text-emerald-800"
-          >
-            <MessageSquare className="h-3.5 w-3.5" />
-            Send on WhatsApp
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (!token) return;
-              const body = encodeURIComponent(
-                `Your token #${token.number} at ${state.settings.clinicName} is confirmed for ${getDayLabel(token.day)}. Estimated time: ${token.estimatedTime}.`
-              );
-              window.open(`sms:+91${token.phone}?body=${body}`, '_self');
-              onNotify(`SMS delivery opened for +91 ${token.phone}.`);
-            }}
-            className="flex items-center justify-center gap-1.5 rounded-lg bg-slate-50 px-2 py-2 font-medium text-slate-700 hover:bg-slate-100"
-          >
-            <Smartphone className="h-3.5 w-3.5" />
-            Send SMS
-          </button>
-
+        <div className="mt-5 w-full border-t border-slate-100 pt-4 text-xs">
           {token && token.status !== 'CANCELLED' && token.status !== 'COMPLETED' && (
             <button
               type="button"
