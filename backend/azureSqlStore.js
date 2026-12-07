@@ -193,7 +193,12 @@ export class AzureSqlStore {
       .request()
       .batch("IF COL_LENGTH('dbo.staff', 'password_hash') IS NULL ALTER TABLE dbo.staff ADD password_hash NVARCHAR(255) NULL;");
 
-    if (shardId !== this.getPrimaryShardId()) return;
+    // Remove legacy/demo operational data on startup. Only the owner account is
+    // retained; clinics and staff are created explicitly by the owner.
+    if (shardId !== this.getPrimaryShardId()) {
+      await pool.request().batch("DELETE FROM dbo.tokens WHERE clinic_id = 'clinic-1'; DELETE FROM dbo.doctors WHERE clinic_id = 'clinic-1'; DELETE FROM dbo.clinics WHERE id = 'clinic-1'; DELETE FROM dbo.staff WHERE email IN ('admin@aapkaclinic.com', 'vmazedaar@gmail.com');");
+      return;
+    }
 
     const existing = await pool.request().query('SELECT COUNT(*) AS count FROM dbo.settings');
     if ((existing.recordset[0]?.count || 0) > 0) {
@@ -214,6 +219,7 @@ export class AzureSqlStore {
           .input('passwordHash', sql.NVarChar(255), hashPassword('Rebel_0102'))
           .query("INSERT INTO dbo.staff (id, name, phone, email, role, password_hash) VALUES (@id, @name, @phone, @email, 'owner', @passwordHash)");
       }
+      await pool.request().batch("DELETE FROM dbo.tokens WHERE clinic_id = 'clinic-1'; DELETE FROM dbo.doctors WHERE clinic_id = 'clinic-1'; DELETE FROM dbo.clinics WHERE id = 'clinic-1'; DELETE FROM dbo.staff WHERE email IN ('admin@aapkaclinic.com', 'vmazedaar@gmail.com');");
       return;
     }
 
@@ -277,6 +283,8 @@ export class AzureSqlStore {
           'INSERT INTO dbo.staff (id, name, phone, email, role, doctor_id, password_hash) VALUES (@id, @name, @phone, @email, @role, @doctorId, @passwordHash)'
         );
     }
+
+    await pool.request().batch("DELETE FROM dbo.tokens WHERE clinic_id = 'clinic-1'; DELETE FROM dbo.doctors WHERE clinic_id = 'clinic-1'; DELETE FROM dbo.clinics WHERE id = 'clinic-1'; DELETE FROM dbo.staff WHERE email IN ('admin@aapkaclinic.com', 'vmazedaar@gmail.com');");
   }
 
   invalidateSnapshotCache() {

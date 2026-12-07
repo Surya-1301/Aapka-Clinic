@@ -73,13 +73,12 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
 
   if (!selectedClinic) {
     return (
-      <div className="min-h-screen w-full bg-white sm:mx-auto sm:min-h-0 sm:max-w-[390px] sm:overflow-hidden sm:rounded-[2rem] sm:border-4 sm:border-slate-900 sm:shadow-2xl">
+      <div className="min-h-screen w-full bg-slate-50 sm:mx-auto sm:min-h-0 sm:max-w-[390px] sm:overflow-hidden sm:rounded-[2rem] sm:border-4 sm:border-slate-900 sm:shadow-2xl">
         {/* Header */}
-        <div className="bg-emerald-600 px-5 pb-5 pt-6 text-white">
-          <h2 className="text-lg font-bold leading-tight">Registered Clinics</h2>
-          <p className="mt-0.5 text-xs text-emerald-100">
-            Select a clinic to view details and book a token
-          </p>
+        <div className="bg-gradient-to-br from-emerald-700 to-emerald-600 px-5 pb-6 pt-7 text-white">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-100">Aapka Clinic</p>
+          <h2 className="mt-1 text-2xl font-bold leading-tight">Book a visit</h2>
+          <p className="mt-1 text-sm text-emerald-100">Choose a clinic and reserve your token.</p>
         </div>
 
         {/* All Registered Clinics List */}
@@ -89,6 +88,13 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
             All Clinics ({clinics.length})
           </div>
 
+          {clinics.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center">
+              <Building2 className="mx-auto h-8 w-8 text-slate-300" />
+              <p className="mt-3 text-sm font-semibold text-slate-700">No clinics available</p>
+              <p className="mt-1 text-xs text-slate-500">Please try again later.</p>
+            </div>
+          ) : (
           <div className="space-y-2.5">
             {clinics.map((clinic) => (
               <button
@@ -132,6 +138,7 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
               </button>
             ))}
           </div>
+          )}
         </div>
       </div>
     );
@@ -140,14 +147,14 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
   return (
     <div className="min-h-screen w-full bg-white sm:mx-auto sm:min-h-0 sm:max-w-[390px] sm:overflow-hidden sm:rounded-[2rem] sm:border-4 sm:border-slate-900 sm:shadow-2xl">
       {/* Header */}
-      <div className="bg-emerald-600 px-5 pb-5 pt-5 text-white">
+      <div className="bg-gradient-to-br from-emerald-700 to-emerald-600 px-5 pb-6 pt-5 text-white">
         <button
           type="button"
           onClick={() => {
             setSelectedClinicId(null);
             setError('');
           }}
-          className="mb-2 inline-flex items-center gap-1 rounded-lg bg-emerald-700/60 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-700"
+          className="mb-3 inline-flex items-center gap-1 rounded-lg bg-white/15 px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/25"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           All Clinics
@@ -158,7 +165,7 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4 p-5">
+      <form onSubmit={handleSubmit} className="space-y-5 bg-slate-50 p-5">
         {/* Doctor / OPD Selector */}
         <div className="space-y-2">
           {visibleDoctors.map((doc) => {
@@ -175,7 +182,7 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
                 key={doc.id}
                 type="button"
                 onClick={() => setDoctorId(doc.id)}
-                className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition ${
+                className={`flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition ${
                   selected
                     ? 'border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500'
                     : 'border-slate-200 bg-slate-50 hover:border-slate-300'
@@ -203,7 +210,7 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
 
         {/* Day selector */}
         <div className="flex items-center justify-between">
-          <div className="flex gap-2">
+          <div className="flex gap-2 rounded-xl bg-slate-100 p-1">
             {[
               { id: 'today', label: 'Today' },
               { id: 'tomorrow', label: 'Tomorrow' },
@@ -214,8 +221,8 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
                 onClick={() => setDay(d.id)}
                 className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
                   day === d.id
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'border border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-white text-emerald-700 shadow-sm'
+                    : 'text-slate-600 hover:bg-white/70'
                 }`}
               >
                 {d.label}

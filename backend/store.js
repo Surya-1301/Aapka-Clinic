@@ -16,31 +16,8 @@ function createInitialData() {
       tokenLimit: 60,
       opdTiming: '10-2 · 5-9',
     },
-    clinics: [
-      {
-        id: 'clinic-1',
-        name: 'Aapka Clinic',
-        specialty: 'General & Family Medicine',
-        address: 'Clinic OPD',
-        phone: '',
-        opdTiming: '10-2 · 5-9',
-        tokenLimit: 60,
-        onlineTokenEnabled: true,
-        about:
-          'Aapka Clinic provides general physician consultations, fever and chronic care, and walk-in or online OPD token booking with live queue tracking.',
-      },
-    ],
-    doctors: [
-      {
-        id: 'doc-1',
-        clinicId: 'clinic-1',
-        name: 'Dr. Sharma',
-        opdName: 'General OPD',
-        timing: '10 AM – 2 PM',
-        avgConsultMins: 5,
-        active: true,
-      },
-    ],
+    clinics: [],
+    doctors: [],
     staff: [
       {
         id: 'staff-3',
@@ -102,6 +79,8 @@ class ClinicStore {
       parsed = null;
     }
     if (parsed) {
+      // Keep legacy local accounts out of the patient/staff login surface.
+      parsed.staff = (parsed.staff || []).filter((member) => member.role === 'owner');
       return parsed;
     }
     const initial = createInitialData();
