@@ -30,4 +30,9 @@ jobs:
             cd "${{ secrets.ORACLE_APP_PATH }}"
             git pull origin main
             npm ci --omit=dev
-            pm2 restart aapka-clinic --update-env
+            if pm2 describe aapka-clinic >/dev/null 2>&1; then
+              pm2 restart aapka-clinic --update-env
+            else
+              pm2 start backend/index.js --name aapka-clinic --update-env
+            fi
+            pm2 save
