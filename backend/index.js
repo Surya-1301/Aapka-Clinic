@@ -44,6 +44,11 @@ app.delete('/api/clinics/:id', requireAuth(['owner']), async (req, res) => {
   catch (err) { res.status(400).json({ error: err.message }); }
 });
 
+app.post('/api/clinics', requireAuth(['owner']), async (req, res) => {
+  try { const clinic = await store.upsertClinic(req.body || {}); await broadcastUpdate(); res.status(201).json(clinic); }
+  catch (err) { res.status(400).json({ error: err.message }); }
+});
+
 // SSE clients
 const sseClients = new Set();
 

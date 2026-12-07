@@ -147,6 +147,14 @@ class ClinicStore {
     this.save();
   }
 
+  upsertClinic(clinic) {
+    const index = this.data.clinics.findIndex((item) => item.id === clinic.id);
+    if (index >= 0) this.data.clinics[index] = { ...this.data.clinics[index], ...clinic };
+    else this.data.clinics.push(clinic);
+    this.save();
+    return clinic;
+  }
+
   findOrCreatePatient(name, phone) {
     const cleanPhone = phone.replace(/\D/g, '').slice(-10);
     let patient = this.data.patients.find(

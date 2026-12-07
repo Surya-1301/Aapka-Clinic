@@ -1002,6 +1002,16 @@ export class AzureSqlStore {
     this.invalidateSnapshotCache();
   }
 
+  async upsertClinic(clinic) {
+    const pool = await this.getPool(this.getPrimaryShardId());
+    const existing = await pool.request().input('id', sql.NVarChar(64), clinic.id).query('SELECT id FROM dbo.clinics WHERE id = @id');
+    const req = pool.request().input('id', sql.NVarChar(64), clinic.id).input('name', sql.NVarChar(200), clinic.name).input('specialty', sql.NVarChar(200), clinic.specialty).input('address', sql.NVarChar(500), clinic.address).input('phone', sql.NVarChar(32), clinic.phone).input('online', sql.Bit, clinic.onlineTokenEnabled ? 1 : 0);
+    if (existing.recordset[0]) await req.query('UPDATE dbo.clinics SET name=@name, specialty=@specialty, address=@address, phone=@phone, online_token_enabled=@online WHERE id=@id');
+    else await req.query('INSERT INTO dbo.clinics (id,name,specialty,address,phone,online_token_enabled) VALUES (@id,@name,@specialty,@address,@phone,@online)');
+    this.invalidateSnapshotCache();
+    return clinic;
+  }
+
   async updateSettings(updates) {
     const primaryPool = await this.getPool(this.getPrimaryShardId());
     const snapshot = await this.getSnapshot();

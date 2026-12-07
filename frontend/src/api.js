@@ -100,6 +100,11 @@ export async function deleteClinic(clinicId) {
   return true;
 }
 
+export async function saveClinic(payload) {
+  const res = await fetch(getApiUrl('/api/clinics'), { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(payload) });
+  return parseJsonResponse(res, 'Clinic save failed');
+}
+
 export async function addDoctor(payload) {
   const res = await fetch(getApiUrl('/api/doctors'), {
     method: 'POST',
