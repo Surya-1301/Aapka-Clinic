@@ -1,5 +1,5 @@
 export const SCREENS = [
-  { id: 1, path: '/booking', label: 'Token Booking', role: 'PATIENT', color: 'emerald' },
+  { id: 1, path: '/patient', label: 'Token Booking', role: 'PATIENT', color: 'emerald' },
   { id: 2, path: '/confirm', label: 'Booking Confirmation', role: 'PATIENT', color: 'emerald' },
   { id: 3, path: '/queue', label: 'Live Queue', role: 'PATIENT', color: 'emerald' },
   { id: 4, path: '/reception', label: "Today's Queue", role: 'RECEPTION', color: 'blue' },
@@ -46,6 +46,8 @@ export function getScreenIdFromPath(pathname) {
     if (SCREENS.some((screen) => screen.id === id)) return id;
   }
 
+  // Keep the previous booking URL working for existing bookmarks.
+  if (normalizedPath === '/booking') return 1;
   return SCREENS.find((screen) => screen.path === normalizedPath)?.id ?? 12;
 }
 
