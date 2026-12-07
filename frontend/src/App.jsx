@@ -379,7 +379,7 @@ export default function App() {
           {screenContent}
         </main>
       )}
-      {IS_PATIENT_APP && activeToken && (
+      {[1, 2, 3].includes(currentScreenId) && (
         <nav
           aria-label="Patient navigation"
           className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-slate-200 bg-white/95 backdrop-blur-md"

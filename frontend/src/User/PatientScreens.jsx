@@ -15,6 +15,25 @@ import {
 import { bookToken, updateToken } from '../api.js';
 import { getDayLabel, getStatusLabel } from '../displayText.js';
 
+function PatientPageHeader({ title, subtitle, children }) {
+  return (
+    <header className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-emerald-950 to-emerald-700 px-5 pb-6 pt-6 text-white shadow-sm">
+      <div className="pointer-events-none absolute -right-12 -top-14 h-36 w-36 rounded-full bg-emerald-400/15 blur-2xl" />
+      <div className="relative flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-200">
+            <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Aapka Clinic</span>
+          </div>
+          <h2 className="mt-2 text-[1.85rem] font-extrabold leading-none tracking-tight sm:text-2xl">{title}</h2>
+          {subtitle && <p className="mt-2 text-sm leading-5 text-emerald-50/90">{subtitle}</p>}
+        </div>
+        {children}
+      </div>
+    </header>
+  );
+}
+
 export function TokenBookingScreen({ state, onBooked, onNotify }) {
   const { settings, doctors, tokens } = state;
   // Never expose the legacy seeded clinic to patients. Clinics created by the
@@ -75,11 +94,24 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
     return (
       <div className="min-h-screen w-full bg-slate-50 sm:mx-auto sm:min-h-0 sm:max-w-[390px] sm:overflow-hidden sm:rounded-[2rem] sm:border-4 sm:border-slate-900 sm:shadow-2xl">
         {/* Header */}
-        <div className="bg-gradient-to-br from-emerald-700 to-emerald-600 px-5 pb-6 pt-7 text-white">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-100">Aapka Clinic</p>
-          <h2 className="mt-1 text-2xl font-bold leading-tight">Book a visit</h2>
-          <p className="mt-1 text-sm text-emerald-100">Choose a clinic and reserve your token.</p>
-        </div>
+        <header className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-emerald-950 to-emerald-700 px-5 pb-7 pt-7 text-white shadow-sm">
+          <div className="pointer-events-none absolute -right-12 -top-14 h-36 w-36 rounded-full bg-emerald-400/15 blur-2xl" />
+          <div className="relative flex items-start justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-200">
+                <Building2 className="h-4 w-4" aria-hidden="true" />
+                <span>Aapka Clinic</span>
+              </div>
+              <h2 className="mt-2 text-[2rem] font-extrabold leading-none tracking-tight sm:text-3xl">Book a visit</h2>
+              <p className="mt-3 max-w-[19rem] text-sm leading-6 text-emerald-50/90 sm:text-base">
+                Choose a clinic and reserve your token.
+              </p>
+            </div>
+            <div className="mt-1 hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-emerald-200/20 bg-white/10 text-emerald-200 sm:flex">
+              <ArrowRight className="h-5 w-5" aria-hidden="true" />
+            </div>
+          </div>
+        </header>
 
         {/* All Registered Clinics List */}
         <div className="space-y-3 p-5">
@@ -147,7 +179,7 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
   return (
     <div className="min-h-screen w-full bg-white sm:mx-auto sm:min-h-0 sm:max-w-[390px] sm:overflow-hidden sm:rounded-[2rem] sm:border-4 sm:border-slate-900 sm:shadow-2xl">
       {/* Header */}
-      <div className="bg-gradient-to-br from-emerald-700 to-emerald-600 px-5 pb-6 pt-5 text-white">
+      <div className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-emerald-950 to-emerald-700 px-5 pb-6 pt-5 text-white shadow-sm">
         <button
           type="button"
           onClick={() => {
@@ -159,9 +191,13 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
           <ArrowLeft className="h-3.5 w-3.5" />
           All Clinics
         </button>
-        <div>
-          <h2 className="text-lg font-bold leading-tight">{selectedClinic.name}</h2>
-          <p className="text-xs text-emerald-100">Token Booking · {selectedClinic.specialty}</p>
+        <div className="mt-1">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-200">
+            <Building2 className="h-4 w-4" aria-hidden="true" />
+            <span>{selectedClinic.name}</span>
+          </div>
+          <h2 className="mt-2 text-2xl font-extrabold leading-none tracking-tight">Token booking</h2>
+          <p className="mt-2 text-sm text-emerald-50/90">{selectedClinic.specialty}</p>
         </div>
       </div>
 
@@ -318,10 +354,10 @@ export function TokenConfirmScreen({ state, activeToken, onViewQueue, onCancelle
 
   return (
     <div className="min-h-screen w-full bg-white sm:mx-auto sm:min-h-0 sm:max-w-[390px] sm:overflow-hidden sm:rounded-[2rem] sm:border-4 sm:border-slate-900 sm:shadow-2xl">
-      <div className="bg-emerald-600 px-5 pb-5 pt-6 text-white">
-        <h2 className="text-lg font-bold leading-tight">Token Confirmation</h2>
-        <p className="text-xs text-emerald-100">{state.settings.clinicName}</p>
-      </div>
+      <PatientPageHeader
+        title="Token confirmed"
+        subtitle={`${state.settings.clinicName} · Your visit is reserved`}
+      />
 
       <div className="flex flex-col items-center px-6 py-8 text-center">
         <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-500/30">
@@ -344,6 +380,18 @@ export function TokenConfirmScreen({ state, activeToken, onViewQueue, onCancelle
             : `Estimated time: ${token?.estimatedTime ?? '—'}`}
         </div>
 
+        {token && token.status !== 'CANCELLED' && token.status !== 'COMPLETED' && (
+          <button
+            type="button"
+            onClick={handleCancel}
+            disabled={cancelling}
+            className="mt-5 flex w-full items-center justify-center gap-2 border-t border-slate-100 pt-4 text-sm font-medium text-rose-600 hover:text-rose-700"
+          >
+            <XCircle className="h-4 w-4" />
+            Cancel token
+          </button>
+        )}
+
         {token && token.status !== 'CANCELLED' ? (
           <button
             type="button"
@@ -364,26 +412,29 @@ export function TokenConfirmScreen({ state, activeToken, onViewQueue, onCancelle
           </button>
         )}
 
-        <div className="mt-5 w-full border-t border-slate-100 pt-4 text-xs">
-          {token && token.status !== 'CANCELLED' && token.status !== 'COMPLETED' && (
-            <button
-              type="button"
-              onClick={handleCancel}
-              disabled={cancelling}
-              className="col-span-2 flex items-center justify-center gap-1 font-medium text-rose-600 hover:text-rose-700"
-            >
-              <XCircle className="h-3.5 w-3.5" />
-              Cancel token
-            </button>
-          )}
-        </div>
+        {state.tokens.length > 0 && (
+          <div className="mt-8 w-full border-t border-slate-100 pt-5 text-left">
+            <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
+              All tokens
+            </h3>
+            <div className="mt-3 space-y-2">
+              {[...state.tokens].reverse().map((item) => (
+                <div key={item.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                  <span className="font-semibold text-slate-700">#{item.number} · {item.patientName}</span>
+                  <span className="text-slate-500">{item.status}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
       </div>
     </div>
   );
 }
 
 export function LiveQueueScreen({ state, activeToken, onSelectToken, onNotify }) {
-  const [reminderOn, setReminderOn] = useState(false);
+  const [reminderOn, setReminderOn] = useState(() => localStorage.getItem('aapka_clinic_queue_reminder') === 'on');
   const alertedRef = useRef(false);
 
   const trackableTokens = state.tokens.filter(
@@ -431,7 +482,11 @@ export function LiveQueueScreen({ state, activeToken, onSelectToken, onNotify })
       !alertedRef.current
     ) {
       alertedRef.current = true;
-      onNotify(`Alert: Token #${myNumber} is coming up soon (${aheadCount} ahead).`);
+      const message = `Token #${myNumber} is coming up soon (${aheadCount} ahead).`;
+      onNotify(`Alert: ${message}`);
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('Aapka Clinic reminder', { body: message });
+      }
     }
     if (!reminderOn) {
       alertedRef.current = false;
@@ -450,13 +505,10 @@ export function LiveQueueScreen({ state, activeToken, onSelectToken, onNotify })
 
   return (
     <div className="min-h-screen w-full bg-white sm:mx-auto sm:min-h-0 sm:max-w-[390px] sm:overflow-hidden sm:rounded-[2rem] sm:border-4 sm:border-slate-900 sm:shadow-2xl">
-      <div className="flex items-center justify-between gap-2 bg-emerald-600 px-5 pb-5 pt-6 text-white">
-        <div>
-          <h2 className="text-lg font-bold leading-tight">Live Queue</h2>
-          <p className="text-xs text-emerald-100">
-            {state.settings.clinicName} · {doctor?.opdName || 'OPD'}
-          </p>
-        </div>
+      <PatientPageHeader
+        title="Live queue"
+        subtitle={`${state.settings.clinicName} · ${doctor?.opdName || 'OPD'}`}
+      >
         {trackableTokens.length > 1 && onSelectToken && (
           <select
             aria-label="Track token"
@@ -474,7 +526,7 @@ export function LiveQueueScreen({ state, activeToken, onSelectToken, onNotify })
             ))}
           </select>
         )}
-      </div>
+      </PatientPageHeader>
 
       <div className="p-5">
         {/* Dark Navy Current Token Card */}
@@ -537,15 +589,21 @@ export function LiveQueueScreen({ state, activeToken, onSelectToken, onNotify })
         </div>
 
         {/* Optional Reminder */}
-        <button
+        {myToken && !['CANCELLED', 'COMPLETED', 'NO_SHOW'].includes(myToken.status) && <button
           type="button"
-          onClick={() => {
-            setReminderOn(!reminderOn);
-            onNotify(
-              !reminderOn
-                ? 'Reminder on: you will be alerted when two tokens remain.'
-                : 'Reminder turned off.'
-            );
+          onClick={async () => {
+            if (reminderOn) {
+              setReminderOn(false);
+              localStorage.removeItem('aapka_clinic_queue_reminder');
+              onNotify('Reminder turned off.');
+              return;
+            }
+            if ('Notification' in window && Notification.permission === 'default') {
+              await Notification.requestPermission();
+            }
+            setReminderOn(true);
+            localStorage.setItem('aapka_clinic_queue_reminder', 'on');
+            onNotify('Reminder on: you will be alerted when two tokens remain.');
           }}
           className={`mt-5 flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-semibold transition ${
             reminderOn
@@ -555,7 +613,7 @@ export function LiveQueueScreen({ state, activeToken, onSelectToken, onNotify })
         >
           <Bell className="h-3.5 w-3.5" />
           {reminderOn ? 'Turn reminder: On' : 'Get a reminder before your turn'}
-        </button>
+        </button>}
       </div>
     </div>
   );

@@ -46,8 +46,6 @@ export function getScreenIdFromPath(pathname) {
     if (SCREENS.some((screen) => screen.id === id)) return id;
   }
 
-  // Keep the previous booking URL working for existing bookmarks.
-  if (normalizedPath === '/booking') return 1;
   return SCREENS.find((screen) => screen.path === normalizedPath)?.id ?? 12;
 }
 
