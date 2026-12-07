@@ -19,7 +19,9 @@ import { getDayLabel, getStatusLabel } from '../displayText.js';
 
 export function TokenBookingScreen({ state, onBooked, onNotify }) {
   const { settings, doctors, tokens } = state;
-  const clinics = state.clinics || [];
+  // Never expose the legacy seeded clinic to patients. Clinics created by the
+  // owner use generated numeric IDs and remain available for booking.
+  const clinics = (state.clinics || []).filter((clinic) => clinic.id !== 'clinic-1');
 
   const [selectedClinicId, setSelectedClinicId] = useState(null);
   const selectedClinic = clinics.find((c) => c.id === selectedClinicId) || null;
