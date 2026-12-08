@@ -5,7 +5,7 @@ export const SCREENS = [
   { id: 4, path: '/reception', label: "Today's Queue", role: 'RECEPTION', color: 'blue' },
   { id: 5, path: '/walk-in', label: 'Walk-in Entry', role: 'RECEPTION', color: 'blue' },
   { id: 6, path: '/patients', label: 'Patient Search', role: 'RECEPTION', color: 'blue' },
-  { id: 7, path: '/doctor', label: 'Next Patient', role: 'DOCTOR', color: 'violet' },
+  { id: 7, path: '/doctor', label: 'Patient Queue', role: 'DOCTOR', color: 'violet' },
   { id: 8, path: '/history', label: 'Patient History', role: 'DOCTOR', color: 'violet' },
   { id: 9, path: '/tv', label: 'TV Screen', role: 'WAITING ROOM', color: 'amber' },
   { id: 10, path: '/report', label: 'Daily Report', role: 'CLINIC_ADMIN', color: 'amber' },

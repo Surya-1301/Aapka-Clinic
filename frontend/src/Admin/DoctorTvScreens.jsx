@@ -61,7 +61,7 @@ export function NextPatientScreen({ state, staffUser, onOpenHistory, onNotify })
       <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-4 text-white sm:px-5 sm:py-5">
         <div className="flex items-center gap-2.5">
           <Stethoscope className="h-5 w-5 text-emerald-400" />
-          <h2 className="text-lg font-bold leading-tight">Doctor Panel</h2>
+          <h2 className="text-lg font-bold leading-tight">Patient Queue</h2>
         </div>
         {state.doctors.length > 1 && <select
           value={effectiveDoctorId}
@@ -163,10 +163,9 @@ export function NextPatientScreen({ state, staffUser, onOpenHistory, onNotify })
 }
 
 export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, onNotify }) {
-  const patient =
-    state.patients.find((p) => p.id === selectedPatient?.id) ||
-    state.patients[0] ||
-    null;
+  const patient = selectedPatient?.id
+    ? state.patients.find((p) => p.id === selectedPatient.id) || null
+    : null;
 
   const [showAdd, setShowAdd] = useState(false);
   const [summary, setSummary] = useState('');
@@ -204,14 +203,15 @@ export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, 
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-4 text-white sm:px-5 sm:py-5">
         <h2 className="text-lg font-bold leading-tight">Patient History</h2>
-        {state.patients.length > 1 && <select
+        {state.patients.length > 0 && <select
           value={patient?.id || ''}
           onChange={(e) => {
             const found = state.patients.find((p) => p.id === e.target.value);
-            if (found) onSelectPatient(found);
+            onSelectPatient(found || null);
           }}
           className="max-w-[160px] rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 focus:outline-none"
         >
+          <option value="">Select patient...</option>
           {state.patients.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}

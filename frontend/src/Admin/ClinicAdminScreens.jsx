@@ -437,7 +437,6 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
   if (staffUser?.role === 'doctor') {
     return (
       <div className="w-full flex-1 space-y-5 bg-slate-50 pb-24 sm:flex-none sm:rounded-2xl sm:pb-0">
-        <button type="button" onClick={onBack} className="ml-1 mt-2 hidden items-center rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 shadow-sm hover:border-emerald-400 hover:text-emerald-700 sm:inline-flex">←&nbsp; Back</button>
         <div className="rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-5 text-white shadow-sm sm:p-6">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-300">Doctor settings</p>
           <h2 className="mt-2 text-2xl font-bold tracking-tight text-white">Profile & security</h2>

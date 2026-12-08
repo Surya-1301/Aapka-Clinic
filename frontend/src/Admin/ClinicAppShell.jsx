@@ -103,7 +103,7 @@ export default function ClinicAppShell({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[min(82vw,280px)] flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:w-64 lg:translate-x-0 ${role === 'owner' ? 'hidden' : role === 'reception' ? 'hidden lg:flex' : ''} ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[min(82vw,280px)] flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:w-64 lg:translate-x-0 ${role === 'owner' ? 'hidden' : role === 'reception' || role === 'doctor' ? 'hidden lg:flex' : ''} ${
           menuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -199,12 +199,12 @@ export default function ClinicAppShell({
       </aside>
 
       <nav aria-label="Mobile staff navigation" className="fixed inset-x-0 bottom-0 z-40 flex justify-center gap-1.5 overflow-x-auto border-t border-slate-200 bg-white/95 px-2 py-2 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] backdrop-blur-md sm:gap-3 lg:hidden">
-        {(role === 'reception' ? screens : screens.filter((screen) => screen.id === 10 || screen.id === 11)).map((screen) => { const Icon = SCREEN_ICONS[screen.id] || ClipboardList; const isActive = screen.id === activeNavScreen; return <button key={screen.id} type="button" onClick={() => navigateTo(screen.id)} className={`flex ${role === 'reception' ? 'min-w-[72px] flex-1 px-1.5' : 'min-w-[110px] px-3'} shrink-0 flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-semibold ${isActive ? 'bg-emerald-50 text-emerald-700' : 'text-slate-500'}`}><Icon className="h-5 w-5 sm:h-6 sm:w-6" /><span className="truncate">{screen.label}</span></button>; })}
+        {(role === 'reception' || role === 'doctor' ? screens : screens.filter((screen) => screen.id === 10 || screen.id === 11)).map((screen) => { const Icon = SCREEN_ICONS[screen.id] || ClipboardList; const isActive = screen.id === activeNavScreen; return <button key={screen.id} type="button" onClick={() => navigateTo(screen.id)} className={`flex ${role === 'reception' || role === 'doctor' ? 'min-w-[72px] flex-1 px-1.5' : 'min-w-[110px] px-3'} shrink-0 flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-semibold ${isActive ? 'bg-emerald-50 text-emerald-700' : 'text-slate-500'}`}><Icon className="h-5 w-5 sm:h-6 sm:w-6" /><span className="truncate">{screen.label}</span></button>; })}
       </nav>
       <div className={`flex min-h-screen flex-col pb-20 lg:pb-0 ${role === 'owner' ? '' : 'lg:pl-64'}`}>
         <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between gap-2 border-b border-slate-200/80 bg-white/90 px-3 backdrop-blur-md sm:px-6 lg:px-8">
           <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-3">
-            {role !== 'owner' && role !== 'reception' && <button
+            {role !== 'owner' && role !== 'reception' && role !== 'doctor' && <button
               type="button"
               aria-label="Open navigation"
               aria-expanded={menuOpen}
@@ -215,7 +215,7 @@ export default function ClinicAppShell({
             </button>}
             {(
               <a href={role === 'owner' ? '/owner' : role === 'doctor' ? '/doctor' : role === 'reception' ? '/reception' : '/'} aria-label={role === 'owner' ? 'Owner dashboard' : role === 'doctor' ? 'Doctor dashboard' : role === 'reception' ? 'Reception dashboard' : 'Aapka Clinic home'} className={`inline-flex shrink-0 items-center ${role === 'owner' ? '' : 'lg:hidden'}`}>
-                <img src="/logo.png" alt="Aapka Clinic" className="h-7 w-auto object-contain sm:h-9" />
+                <img src="/logo.png" alt="Aapka Clinic" className="h-10 w-auto object-contain sm:h-11" />
               </a>
             )}
           </div>
