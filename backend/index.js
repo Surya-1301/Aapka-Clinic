@@ -52,7 +52,7 @@ app.patch('/api/clinics/:id', requireAuth(['clinic_admin', 'owner']), async (req
     const snapshot = await store.getSnapshot();
     const existing = (snapshot.clinics || []).find((c) => c.id === req.params.id);
     if (!existing) return res.status(404).json({ error: 'Clinic not found.' });
-    const { name, specialty, address, phone, email, tokenLimit } = req.body || {};
+    const { name, specialty, address, phone, email, tokenLimit, opdTiming } = req.body || {};
     const cleanName = String(name ?? existing.name ?? '').trim();
     if (!cleanName) return res.status(400).json({ error: 'Clinic name is required.' });
     const updated = {
@@ -63,6 +63,7 @@ app.patch('/api/clinics/:id', requireAuth(['clinic_admin', 'owner']), async (req
       phone: phone !== undefined ? String(phone).trim() : existing.phone,
       email: email !== undefined ? String(email).trim() : existing.email,
       ...(tokenLimit !== undefined ? { tokenLimit: Math.max(1, Number(tokenLimit) || 60) } : {}),
+      ...(opdTiming !== undefined ? { opdTiming: String(opdTiming).trim() } : {}),
     };
     await store.upsertClinic(updated);
     await broadcastUpdate();

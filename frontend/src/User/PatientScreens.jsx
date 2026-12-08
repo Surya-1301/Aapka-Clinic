@@ -173,7 +173,7 @@ export function TokenBookingScreen({ state, lang = 'en', onToggleLang, onBooked,
                   </span>
                   <span className="flex shrink-0 items-center gap-1">
                     <Clock className="h-3 w-3" />
-                    {clinic.opdTiming}
+                    {clinic.opdTiming || state.settings?.opdTiming}
                   </span>
                 </div>
                 <div className="mt-2.5 flex items-center justify-end gap-1 text-xs font-semibold text-emerald-700">
