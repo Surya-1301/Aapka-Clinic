@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { BarChart3, Settings } from 'lucide-react';
+import { BarChart3 } from 'lucide-react';
 import {
   ArrowRight,
   Download,
@@ -497,12 +497,9 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
   return (
     <div className="mx-auto w-full max-w-6xl min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white pb-20 shadow-sm sm:flex-none sm:pb-0">
       <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-4 text-white sm:px-5 sm:py-5">
-        <div className="flex items-center gap-2.5">
-          <Settings className="h-5 w-5 shrink-0 text-emerald-400" />
-          <h2 className="text-lg font-bold leading-tight">
-            {staffUser?.role === 'owner' ? 'Owner settings' : 'Clinic settings'}
-          </h2>
-        </div>
+        <h2 className="text-lg font-bold leading-tight">
+          {staffUser?.role === 'owner' ? 'Owner settings' : 'Clinic settings'}
+        </h2>
         <p className="mt-1 text-xs text-slate-300">
           {staffUser?.role === 'owner'
             ? `${selectedClinic?.name || 'Clinic'} options`
