@@ -20,6 +20,7 @@ import {
   LiveQueueScreen,
 } from './User/PatientScreens.jsx';
 import PortalLandingScreen from './PortalLandingScreen.jsx';
+import PrivacyTermsScreen from './PrivacyTermsScreen.jsx';
 import {
   TodayQueueScreen,
   WalkInEntryScreen,
@@ -271,6 +272,7 @@ export default function App() {
   const screenContent = (
     <>
       {currentScreenId === 13 && <PortalLandingScreen onNavigate={setActiveScreen} />}
+      {currentScreenId === 14 && <PrivacyTermsScreen onBack={() => setActiveScreen(13)} />}
       {currentScreenId === 1 && (
         <TokenBookingScreen
           state={state}

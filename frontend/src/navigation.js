@@ -12,9 +12,10 @@ export const SCREENS = [
   { id: 11, path: '/settings', label: 'Settings', role: 'CLINIC_ADMIN', color: 'amber' },
   { id: 12, path: '/login', label: 'Login', role: 'STAFF', color: 'slate' },
   { id: 13, path: '/', label: 'Choose Portal', role: 'PUBLIC', color: 'emerald' },
+  { id: 14, path: '/privacy', label: 'Privacy & Terms', role: 'PUBLIC', color: 'slate' },
 ];
 
-export const PUBLIC_SCREEN_IDS = [1, 2, 3, 13];
+export const PUBLIC_SCREEN_IDS = [1, 2, 3, 13, 14];
 export const PATIENT_SCREEN_IDS = [1, 2, 3];
 
 export function getPatientScreenId(screenId) {

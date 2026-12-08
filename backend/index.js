@@ -300,6 +300,14 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(401).json({ error: 'This staff account is no longer active.' });
     }
 
+    if (staff.role !== 'owner') {
+      const state = await store.getState();
+      const clinics = state?.clinics || [];
+      if (clinics.length === 0 || (staff.clinicId && !clinics.some((c) => c.id === staff.clinicId))) {
+        return res.status(403).json({ error: 'No active clinic is assigned to this account.' });
+      }
+    }
+
     loginRateLimiter.reset(rateKey);
     const { passwordHash: _ignored, ...safeUser } = staff;
     const token = signAuthToken(safeUser);

@@ -21,6 +21,11 @@ export default function PortalLandingScreen({ onNavigate }) {
             <ShieldCheck className="h-4 w-4 text-emerald-600" />
             Secure clinic workspace
           </div>
+          <div className="mt-3 text-center">
+            <button type="button" onClick={() => onNavigate(14)} className="text-xs font-medium text-slate-500 underline underline-offset-2 hover:text-slate-800">
+              Privacy Policy &amp; Terms (DPDP Act 2023)
+            </button>
+          </div>
         </div>
 
         <div style={{ backgroundColor: '#0f172a', color: '#ffffff' }} className="flex min-w-0 flex-col justify-center rounded-2xl p-5 sm:rounded-[2rem] lg:order-first shadow-xl shadow-slate-900/10 sm:p-10 lg:p-14">
