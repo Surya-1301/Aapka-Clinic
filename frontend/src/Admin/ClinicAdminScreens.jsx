@@ -1153,6 +1153,11 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
           </button>
         </form>
       )}
+      <div className="mt-5 text-center">
+        <button type="button" onClick={() => onNavigate?.(14)} className="text-xs font-medium text-slate-500 underline underline-offset-2 hover:text-slate-800">
+          Privacy &amp; Legal Terms
+        </button>
+      </div>
     </div>
   );
 }

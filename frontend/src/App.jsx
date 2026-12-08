@@ -272,7 +272,7 @@ export default function App() {
   const screenContent = (
     <>
       {currentScreenId === 13 && <PortalLandingScreen onNavigate={setActiveScreen} />}
-      {currentScreenId === 14 && <PrivacyTermsScreen onBack={() => setActiveScreen(13)} />}
+      {currentScreenId === 14 && <PrivacyTermsScreen onBack={() => (window.history.length > 1 ? window.history.back() : setActiveScreen(13))} />}
       {currentScreenId === 1 && (
         <TokenBookingScreen
           state={state}
@@ -387,6 +387,13 @@ export default function App() {
           }`}
         >
           {screenContent}
+          {[1, 2, 3].includes(currentScreenId) && (
+            <footer className="mt-8 pb-16 text-center text-xs text-slate-400 sm:mt-10 sm:pb-4">
+              <button type="button" onClick={() => setActiveScreen(14)} className="underline underline-offset-2 hover:text-slate-600">
+                Privacy &amp; Legal Terms
+              </button>
+            </footer>
+          )}
         </main>
       )}
       {[1, 2, 3].includes(currentScreenId) && (

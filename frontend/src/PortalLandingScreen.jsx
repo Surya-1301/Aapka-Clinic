@@ -23,7 +23,7 @@ export default function PortalLandingScreen({ onNavigate }) {
           </div>
           <div className="mt-3 text-center">
             <button type="button" onClick={() => onNavigate(14)} className="text-xs font-medium text-slate-500 underline underline-offset-2 hover:text-slate-800">
-              Privacy Policy &amp; Terms (DPDP Act 2023)
+              Privacy &amp; Legal Terms
             </button>
           </div>
         </div>

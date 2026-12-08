@@ -297,6 +297,13 @@ export default function ClinicAppShell({
 
         <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col p-3 sm:px-6 sm:py-8 lg:px-8">
           {children}
+          {activeScreen !== 9 && (
+            <footer className="mt-8 text-center text-xs text-slate-400">
+              <button type="button" onClick={() => onNavigate(14)} className="underline underline-offset-2 hover:text-slate-600">
+                Privacy &amp; Legal Terms
+              </button>
+            </footer>
+          )}
         </main>
       </div>
     </div>
