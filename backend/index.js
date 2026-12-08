@@ -46,7 +46,7 @@ app.delete('/api/clinics/:id', requireAuth(['owner']), async (req, res) => {
 
 app.patch('/api/clinics/:id', requireAuth(['clinic_admin', 'owner']), async (req, res) => {
   try {
-    if (req.authUser.role === 'clinic_admin' && req.authUser.clinicId !== req.params.id) {
+    if (req.authUser.role === 'clinic_admin' && req.authUser.clinicId && req.authUser.clinicId !== req.params.id) {
       return res.status(403).json({ error: 'You can only update your assigned clinic.' });
     }
     const snapshot = await store.getSnapshot();
