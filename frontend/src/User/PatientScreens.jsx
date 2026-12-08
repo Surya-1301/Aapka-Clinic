@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { getT } from '../i18n.js';
 import {
   Stethoscope,
   Check,
@@ -15,7 +16,7 @@ import {
 import { bookToken, updateToken } from '../api.js';
 import { getDayLabel, getStatusLabel } from '../displayText.js';
 
-function PatientPageHeader({ title, subtitle, children }) {
+function PatientPageHeader({ title, subtitle, lang = 'en', onToggleLang, children }) {
   return (
     <header className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-emerald-950 to-emerald-700 px-5 pb-6 pt-6 text-white shadow-sm">
       <div className="pointer-events-none absolute -right-12 -top-14 h-36 w-36 rounded-full bg-emerald-400/15 blur-2xl" />
@@ -28,13 +29,25 @@ function PatientPageHeader({ title, subtitle, children }) {
           <h2 className="mt-2 text-[1.85rem] font-extrabold leading-none tracking-tight sm:text-2xl">{title}</h2>
           {subtitle && <p className="mt-2 text-sm leading-5 text-emerald-50/90">{subtitle}</p>}
         </div>
-        {children}
+        <div className="flex shrink-0 items-center gap-2">
+          {onToggleLang && (
+            <button
+              type="button"
+              onClick={onToggleLang}
+              className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold text-white transition hover:bg-white/20"
+            >
+              {lang === 'hi' ? 'EN' : 'हिं'}
+            </button>
+          )}
+          {children}
+        </div>
       </div>
     </header>
   );
 }
 
-export function TokenBookingScreen({ state, onBooked, onNotify }) {
+export function TokenBookingScreen({ state, lang = 'en', onToggleLang, onBooked, onNotify }) {
+  const tr = getT(lang);
   const { settings, doctors, tokens } = state;
   // Never expose the legacy seeded clinic to patients. Clinics created by the
   // owner use generated numeric IDs and remain available for booking.
@@ -329,7 +342,8 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
   );
 }
 
-export function TokenConfirmScreen({ state, activeToken, onViewQueue, onCancelled, onNotify }) {
+export function TokenConfirmScreen({ state, lang = 'en', onToggleLang, activeToken, onViewQueue, onCancelled, onNotify }) {
+  const tr = getT(lang);
   const token =
     state.tokens.find((t) => t.id === activeToken?.id) ||
     [...state.tokens].reverse().find((t) => t.status !== 'CANCELLED') ||
@@ -433,7 +447,8 @@ export function TokenConfirmScreen({ state, activeToken, onViewQueue, onCancelle
   );
 }
 
-export function LiveQueueScreen({ state, activeToken, onSelectToken, onNotify }) {
+export function LiveQueueScreen({ state, lang = 'en', onToggleLang, activeToken, onSelectToken, onNotify }) {
+  const tr = getT(lang);
   const [reminderOn, setReminderOn] = useState(() => localStorage.getItem('aapka_clinic_queue_reminder') === 'on');
   const alertedRef = useRef(false);
 

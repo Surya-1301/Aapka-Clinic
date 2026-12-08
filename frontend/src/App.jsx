@@ -21,6 +21,7 @@ import {
 } from './User/PatientScreens.jsx';
 import PortalLandingScreen from './PortalLandingScreen.jsx';
 import PrivacyTermsScreen from './PrivacyTermsScreen.jsx';
+import { getSavedLanguage, getT, saveLanguage } from './i18n.js';
 import {
   TodayQueueScreen,
   WalkInEntryScreen,
@@ -48,6 +49,16 @@ function readStoredJson(key) {
 }
 
 export default function App() {
+  const [lang, setLang] = useState(() => getSavedLanguage());
+  const tr = getT(lang);
+  function toggleLang() {
+    setLang((prev) => {
+      const next = prev === 'hi' ? 'en' : 'hi';
+      saveLanguage(next);
+      return next;
+    });
+  }
+
   const [state, setState] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [slowLoad, setSlowLoad] = useState(false);
@@ -276,6 +287,8 @@ export default function App() {
       {currentScreenId === 1 && (
         <TokenBookingScreen
           state={state}
+          lang={lang}
+          onToggleLang={toggleLang}
           onNotify={notify}
           onBooked={(token) => {
             setActiveToken(token);
@@ -286,6 +299,8 @@ export default function App() {
       {currentScreenId === 2 && (
         <TokenConfirmScreen
           state={state}
+          lang={lang}
+          onToggleLang={toggleLang}
           activeToken={activeToken}
           onNotify={notify}
           onViewQueue={() => setActiveScreen(3)}
@@ -298,6 +313,8 @@ export default function App() {
       {currentScreenId === 3 && (
         <LiveQueueScreen
           state={state}
+          lang={lang}
+          onToggleLang={toggleLang}
           activeToken={activeToken}
           onSelectToken={(token) => setActiveToken(token)}
           onNotify={notify}
@@ -333,7 +350,7 @@ export default function App() {
           onNotify={notify}
         />
       )}
-      {currentScreenId === 9 && <TVScreen state={state} />}
+      {currentScreenId === 9 && <TVScreen state={state} lang={lang} onToggleLang={toggleLang} />}
       {currentScreenId === 10 && (staffUser?.role === 'owner' ? (selectedClinicId ? <><button type="button" onClick={() => { setSelectedClinicId(null); window.history.pushState({ screenId: 10 }, '', '/owner'); }} className="mb-4 hidden w-fit items-center rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm hover:border-emerald-400 hover:text-emerald-700 sm:inline-flex">←&nbsp; Back </button><OwnerClinicDashboard state={state} clinicId={selectedClinicId} onBack={() => setSelectedClinicId(null)} /></> : <OwnerDashboardScreen state={state} onClinicChange={handleClinicChange} onNavigate={setActiveScreen} onSelectClinic={(clinicId) => { setSelectedClinicId(clinicId); window.history.pushState({ screenId: 10 }, '', `/owner/clinic/${clinicId}`); setActiveScreenState(10); }} />) : <DailyReportScreen state={state} onNotify={notify} />)}
       {currentScreenId === 11 && <SettingsScreen state={state} staffUser={staffUser} selectedClinicId={selectedClinicId} onNotify={notify} onBack={() => setActiveScreen(staffUser?.role === 'owner' ? 10 : 4)} onLogout={handleLogout} />}
       {currentScreenId === 12 && (
@@ -390,7 +407,7 @@ export default function App() {
           {[1, 2, 3].includes(currentScreenId) && (
             <footer className="mt-8 pb-16 text-center text-xs text-slate-400 sm:mt-10 sm:pb-4">
               <button type="button" onClick={() => setActiveScreen(14)} className="underline underline-offset-2 hover:text-slate-600">
-                Privacy &amp; Legal Terms
+                {tr.privacyLink}
               </button>
             </footer>
           )}
@@ -399,12 +416,12 @@ export default function App() {
       {[1, 2, 3].includes(currentScreenId) && (
         <nav
           aria-label="Patient navigation"
-          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-slate-200 bg-white/95 backdrop-blur-md"
+          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-slate-200 bg-white/95 backdrop-blur-md sm:hidden"
         >
           {[
-            { id: 1, label: 'Book Token', Icon: CalendarPlus },
-            { id: 2, label: 'Confirm', Icon: CheckCircle2 },
-            { id: 3, label: 'Live Queue', Icon: Clock3 },
+            { id: 1, label: tr.navBook, Icon: CalendarPlus },
+            { id: 2, label: tr.navConfirm, Icon: CheckCircle2 },
+            { id: 3, label: tr.navQueue, Icon: Clock3 },
           ].map(({ id, label, Icon }) => {
             const active = currentScreenId === id;
             return (

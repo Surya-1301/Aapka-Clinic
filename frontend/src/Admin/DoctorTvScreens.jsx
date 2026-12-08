@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { buildVoiceAnnouncement, getT } from '../i18n.js';
 import {
   Stethoscope,
   Play,
@@ -345,7 +346,8 @@ export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, 
   );
 }
 
-export function TVScreen({ state }) {
+export function TVScreen({ state, lang = 'en', onToggleLang }) {
+  const tr = getT(lang);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [clock, setClock] = useState(() =>
@@ -399,15 +401,15 @@ export function TVScreen({ state }) {
     ) {
       lastAnnouncedRef.current = state.currentToken.number;
       const msg = new SpeechSynthesisUtterance(
-        `Token number ${state.currentToken.number}, please come to the doctor's room.`
+        buildVoiceAnnouncement(state.currentToken, lang)
       );
-      msg.lang = 'en-IN';
+      msg.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(msg);
     } else {
       lastAnnouncedRef.current = state.currentToken?.number;
     }
-  }, [state.currentToken?.number, voiceEnabled]);
+  }, [state.currentToken?.number, voiceEnabled, lang]);
 
   return (
     <div
@@ -419,6 +421,15 @@ export function TVScreen({ state }) {
           {state.settings.clinicName.toUpperCase()} · OPD · {clock.toUpperCase()}
         </p>
         <div className="flex items-center gap-2">
+          {onToggleLang && (
+            <button
+              type="button"
+              onClick={onToggleLang}
+              className="rounded-full bg-slate-800 px-3 py-1 text-xs font-bold text-slate-200 transition hover:bg-slate-700"
+            >
+              {lang === 'hi' ? 'EN' : 'हिं'}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setVoiceEnabled(!voiceEnabled)}
@@ -429,7 +440,7 @@ export function TVScreen({ state }) {
             }`}
           >
             {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-            {voiceEnabled ? 'Voice on' : 'Voice off'}
+            {voiceEnabled ? tr.voiceOn : tr.voiceOff}
           </button>
           <button
             type="button"
@@ -449,7 +460,7 @@ export function TVScreen({ state }) {
       <div className="grid items-center gap-8 md:grid-cols-5">
         {/* Left: Current Token */}
         <div className="md:col-span-3">
-          <p className="text-xs font-bold tracking-[0.22em] text-slate-400">NOW SERVING</p>
+          <p className="text-xs font-bold tracking-[0.22em] text-slate-400">{tr.nowServing}</p>
           <p className="tv-glow mt-2 text-8xl font-black tracking-tight text-emerald-400 md:text-[7.5rem] leading-none">
             {currentNumber !== null ? `#${currentNumber}` : '—'}
           </p>
@@ -458,7 +469,7 @@ export function TVScreen({ state }) {
               {primaryToken.opdName} · {primaryToken.patientName}
             </p>
           ) : (
-            <p className="mt-4 text-sm font-medium text-slate-400">No patient is currently being served</p>
+            <p className="mt-4 text-sm font-medium text-slate-400">{tr.noServing}</p>
           )}
           {activeTokens.length > 1 && (
             <div className="mt-4 flex flex-wrap gap-2">
@@ -476,10 +487,10 @@ export function TVScreen({ state }) {
 
         {/* Right: Next 3 Tokens */}
         <div className="space-y-3 md:col-span-2">
-          <p className="text-xs font-bold tracking-[0.2em] text-slate-400">UP NEXT</p>
+          <p className="text-xs font-bold tracking-[0.2em] text-slate-400">{tr.upNext}</p>
           {upcoming.length === 0 ? (
             <div className="rounded-2xl bg-[#151F33] px-5 py-4 text-sm font-medium text-slate-400">
-              No patients waiting
+              {tr.noWaiting}
             </div>
           ) : (
             upcoming.map((t) => (
