@@ -137,14 +137,14 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
     }
   }
   const [clinicName, setClinicName] = useState(settings.clinicName);
-  const [limit, setLimit] = useState(String(settings.tokenLimit));
+  const [limit, setLimit] = useState(String(selectedClinic?.tokenLimit ?? settings.tokenLimit));
   const [timing, setTiming] = useState(settings.opdTiming);
   const [editingRule, setEditingRule] = useState(false);
 
   useEffect(() => {
     if (!editingRule) {
       setClinicName(settings.clinicName);
-      setLimit(String(settings.tokenLimit));
+      setLimit(String(selectedClinic?.tokenLimit ?? settings.tokenLimit));
       setTiming(settings.opdTiming);
     }
   }, [settings.clinicName, settings.tokenLimit, settings.opdTiming, editingRule]);
@@ -580,7 +580,7 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
             >
               <span className="text-sm font-semibold text-slate-800">Token limit</span>
               <span className="text-sm font-bold text-emerald-600">
-                {settings.tokenLimit} / day
+                {selectedClinic?.tokenLimit ?? settings.tokenLimit} / day
               </span>
             </div>
             <div

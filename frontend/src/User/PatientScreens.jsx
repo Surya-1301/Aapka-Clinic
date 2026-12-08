@@ -105,7 +105,7 @@ export function TokenBookingScreen({ state, lang = 'en', onToggleLang, onBooked,
 
   if (!selectedClinic) {
     return (
-      <div className="min-h-screen w-full bg-slate-50 sm:mx-auto sm:min-h-0 sm:max-w-[390px] sm:overflow-hidden sm:rounded-[2rem] sm:border-4 sm:border-slate-900 sm:shadow-2xl">
+      <div className="min-h-screen w-full bg-slate-50 sm:mx-auto sm:min-h-0 sm:max-w-lg sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
         {/* Header */}
         <header className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-emerald-950 to-emerald-700 px-5 pb-7 pt-7 text-white shadow-sm">
           <div className="pointer-events-none absolute -right-12 -top-14 h-36 w-36 rounded-full bg-emerald-400/15 blur-2xl" />
@@ -190,7 +190,7 @@ export function TokenBookingScreen({ state, lang = 'en', onToggleLang, onBooked,
   }
 
   return (
-    <div className="min-h-screen w-full bg-white sm:mx-auto sm:min-h-0 sm:max-w-[390px] sm:overflow-hidden sm:rounded-[2rem] sm:border-4 sm:border-slate-900 sm:shadow-2xl">
+    <div className="min-h-screen w-full bg-white sm:mx-auto sm:min-h-0 sm:max-w-lg sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
       {/* Header */}
       <div className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-emerald-950 to-emerald-700 px-5 pb-6 pt-5 text-white shadow-sm">
         <button
@@ -367,7 +367,7 @@ export function TokenConfirmScreen({ state, lang = 'en', onToggleLang, activeTok
   }
 
   return (
-    <div className="min-h-screen w-full bg-white sm:mx-auto sm:min-h-0 sm:max-w-[390px] sm:overflow-hidden sm:rounded-[2rem] sm:border-4 sm:border-slate-900 sm:shadow-2xl">
+    <div className="min-h-screen w-full bg-white sm:mx-auto sm:min-h-0 sm:max-w-lg sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
       <PatientPageHeader
         title="Token confirmed"
         subtitle={`${state.settings.clinicName} · Your visit is reserved`}
@@ -519,7 +519,7 @@ export function LiveQueueScreen({ state, lang = 'en', onToggleLang, activeToken,
     : Math.max(12, Math.min(95, Math.round((currentNumber / myNumber) * 100)));
 
   return (
-    <div className="min-h-screen w-full bg-white sm:mx-auto sm:min-h-0 sm:max-w-[390px] sm:overflow-hidden sm:rounded-[2rem] sm:border-4 sm:border-slate-900 sm:shadow-2xl">
+    <div className="min-h-screen w-full bg-white sm:mx-auto sm:min-h-0 sm:max-w-lg sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
       <PatientPageHeader
         title="Live queue"
         subtitle={`${state.settings.clinicName} · ${doctor?.opdName || 'OPD'}`}
