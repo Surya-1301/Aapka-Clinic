@@ -276,9 +276,12 @@ export default function App() {
     );
   }
 
-  const currentScreenId = IS_PATIENT_APP
+  const isLocalhost = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const isNativePatient = IS_PATIENT_APP || (typeof window !== 'undefined' && Boolean(window.Capacitor?.isNativePlatform?.()));
+  const rawScreenId = IS_PATIENT_APP
     ? getPatientScreenId(activeScreen)
     : getAccessibleScreenId(activeScreen, staffUser);
+  const currentScreenId = !isLocalhost && !isNativePatient && [1, 2, 3].includes(rawScreenId) ? 13 : rawScreenId;
   const isStaffPage = !IS_PATIENT_APP && currentScreenId !== 12 && !isPublicScreen(currentScreenId);
   const screenContent = (
     <>
