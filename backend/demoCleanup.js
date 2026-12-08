@@ -8,7 +8,7 @@ export function removeDemoData(data) {
     tokens: (data.tokens || []).filter((token) => token.clinicId !== 'clinic-1' && !demoDoctorIds.has(token.doctorId)),
     staff: (data.staff || []).filter((member) => member.role === 'owner' || !(
       member.clinicId === 'clinic-1' || demoDoctorIds.has(member.doctorId) ||
-      ['admin@aapkaclinic.com', 'vmazedaar@gmail.com'].includes(String(member.email || '').toLowerCase())
+      String(member.email || '').toLowerCase() === 'admin@aapkaclinic.com'
     )),
   };
 }
@@ -16,7 +16,7 @@ export function removeDemoData(data) {
 export const DEMO_CLEANUP_SQL = `
 DELETE FROM dbo.staff WHERE role <> 'owner' AND (
   clinic_id = 'clinic-1' OR doctor_id IN (SELECT id FROM dbo.doctors WHERE clinic_id = 'clinic-1')
-  OR LOWER(email) IN ('admin@aapkaclinic.com', 'vmazedaar@gmail.com')
+  OR LOWER(email) = 'admin@aapkaclinic.com'
 );
 DELETE FROM dbo.tokens WHERE clinic_id = 'clinic-1' OR doctor_id IN (SELECT id FROM dbo.doctors WHERE clinic_id = 'clinic-1');
 DELETE FROM dbo.doctors WHERE clinic_id = 'clinic-1';

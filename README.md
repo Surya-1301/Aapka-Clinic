@@ -41,7 +41,7 @@ Aapka Clinic is built for speed on both clinic desktops and patient phones:
 
 | Screen | What it does |
 |---|---|
-| Token Booking (`/booking`) | Select clinic & doctor/OPD, choose Today or Tomorrow, view live wait estimate, and book an online token |
+| Token Booking (`/patient`) | Select clinic & doctor/OPD, choose Today or Tomorrow, view live wait estimate, and book an online token |
 | Token Confirmation (`/confirm`) | View confirmed token number, estimated time, WhatsApp share link, and cancel option |
 | Live Queue (`/queue`) | Real-time `NOW SERVING` display, ahead-of-you counter, progress bar, and turn reminder toggle |
 
@@ -67,7 +67,7 @@ Aapka Clinic is built for speed on both clinic desktops and patient phones:
 
 | Screen | What it does |
 |---|---|
-| Daily Report (`/report`) | Today's patient count, average wait time, online vs. walk-in breakdown, 7-day chart, and one-click CSV export |
+| Daily Report (`/report`) | Today's patient count, average wait time, online vs. walk-in breakdown, 7-day chart, and one-click PDF/XLS export |
 | Settings (`/settings`) | Toggle online token booking, edit clinic name, daily token limit, OPD timing, and add or remove doctors |
 | Staff Login (`/login`) | Sign in with Email or Mobile + Password; redirects each role to its home workspace |
 
