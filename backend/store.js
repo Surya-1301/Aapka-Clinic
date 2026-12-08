@@ -1,3 +1,4 @@
+import { removeDemoData } from './demoCleanup.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,12 +53,6 @@ class ClinicStore {
         if (!Array.isArray(parsed.clinics)) {
           parsed.clinics = initial.clinics;
         }
-        if (Array.isArray(parsed.doctors)) {
-          parsed.doctors = parsed.doctors.map((d) => ({
-            clinicId: 'clinic-1',
-            ...d,
-          }));
-        }
         if (Array.isArray(parsed.staff)) {
           parsed.staff = parsed.staff.map((s) => {
             const fallback = initial.staff.find((item) => item.id === s.id);
@@ -79,9 +74,9 @@ class ClinicStore {
       parsed = null;
     }
     if (parsed) {
-      // Keep legacy local accounts out of the patient/staff login surface.
-      parsed.staff = (parsed.staff || []).filter((member) => member.role === 'owner');
-      return parsed;
+      const cleaned = removeDemoData(parsed);
+      this.save(cleaned);
+      return cleaned;
     }
     const initial = createInitialData();
     this.save(initial);
@@ -167,7 +162,8 @@ class ClinicStore {
       throw new Error(`Today's token limit (${this.data.settings.tokenLimit}) has been reached.`);
     }
 
-    const doctor = this.data.doctors.find((d) => d.id === doctorId) || this.data.doctors[0];
+    const doctor = this.data.doctors.find((d) => d.id === doctorId && (!clinicId || d.clinicId === clinicId));
+    if (!doctor || !this.data.clinics.some((clinic) => clinic.id === doctor.clinicId)) throw new Error('Select a doctor from an existing clinic.');
     const maxNumber = dayTokens.reduce((max, t) => Math.max(max, t.number), 0);
     const nextNumber = maxNumber + 1;
 
@@ -182,7 +178,7 @@ class ClinicStore {
       patientId: patient.id,
       patientName: patient.name,
       phone: patient.phone,
-      clinicId: clinicId || doctor.clinicId || 'clinic-1',
+      clinicId: doctor.clinicId,
       doctorId: doctor.id,
       opdName: doctor.opdName,
       day,
@@ -218,7 +214,7 @@ class ClinicStore {
     return token;
   }
 
-  advanceDoctorQueue(doctorId = 'doc-1', action = 'next') {
+  advanceDoctorQueue(doctorId, action = 'next') {
     const todayDoctorTokens = this.data.tokens
       .filter((t) => t.day === 'today' && t.doctorId === doctorId && t.status !== 'CANCELLED')
       .sort((a, b) => a.number - b.number);
@@ -289,10 +285,12 @@ class ClinicStore {
     return this.data.settings;
   }
 
-  addDoctor({ name, opdName, timing, avgConsultMins = 5 }) {
+  addDoctor({ name, opdName, timing, avgConsultMins = 5, clinicId }) {
+    const clinic = clinicId ? this.data.clinics.find((item) => item.id === clinicId) : this.data.clinics.length === 1 ? this.data.clinics[0] : null;
+    if (!clinic) throw new Error('Select an existing clinic before adding a doctor.');
     const doc = {
       id: `doc-${Date.now()}`,
-      clinicId: this.data.clinics?.[0]?.id || 'clinic-1',
+      clinicId: clinic.id,
       name: name.trim(),
       opdName: opdName.trim() || 'General OPD',
       timing: timing.trim() || '10 AM – 2 PM',
@@ -351,7 +349,7 @@ class ClinicStore {
     return this.data.staff.map(({ passwordHash: _ignored, ...safe }) => safe);
   }
 
-  createStaffAccount({ name, email, phone, role, password, doctorId = null }) {
+  createStaffAccount({ name, email, phone, role, password, doctorId = null, clinicId = null }) {
     const cleanName = String(name || '').trim();
     const cleanEmail = String(email || '').trim().toLowerCase();
     const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
@@ -376,7 +374,8 @@ class ClinicStore {
       phone: cleanPhone,
       email: cleanEmail,
       role: normalizedRole,
-      ...(normalizedRole === 'doctor' ? { doctorId: doctorId || 'doc-1' } : {}),
+      clinicId,
+      ...(normalizedRole === 'doctor' ? { doctorId: doctorId || null } : {}),
       passwordHash: hashPassword(password),
     };
     this.data.staff.push(member);
@@ -442,7 +441,7 @@ class ClinicStore {
     target.phone = nextPhone;
     target.role = nextRole;
     if (nextRole === 'doctor') {
-      target.doctorId = target.doctorId || 'doc-1';
+      target.doctorId = target.doctorId || null;
     } else {
       delete target.doctorId;
     }

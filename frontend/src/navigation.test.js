@@ -18,7 +18,7 @@ test('resolves root, known paths, legacy screen links, and unknown paths', () =>
 
 test('keeps patient and staff entry points distinct from the portal chooser', () => {
   assert.equal(getScreenIdFromPath('/'), 13);
-  assert.equal(getScreenIdFromPath('/booking'), 1);
+  assert.equal(getScreenIdFromPath('/patient'), 1);
   assert.equal(getScreenIdFromPath('/login'), 12);
   assert.equal(getScreenIdFromPath('/tv'), 9);
 });
@@ -27,8 +27,8 @@ test('maps each staff role to its landing screen and menu', () => {
   assert.equal(getScreenIdForRole('reception'), 4);
   assert.equal(getScreenIdForRole('doctor'), 7);
   assert.equal(getScreenIdForRole('clinic_admin'), 10);
-  assert.deepEqual(getScreensForRole('reception').map((screen) => screen.id), [4, 5, 6, 9]);
-  assert.deepEqual(getScreensForRole('doctor').map((screen) => screen.id), [7, 8, 9]);
+  assert.deepEqual(getScreensForRole('reception').map((screen) => screen.id), [4, 5, 6, 9, 11]);
+  assert.deepEqual(getScreensForRole('doctor').map((screen) => screen.id), [7, 8, 9, 11]);
   assert.deepEqual(
     getScreensForRole('clinic_admin').map((screen) => screen.id),
     [4, 5, 6, 7, 8, 9, 10, 11]

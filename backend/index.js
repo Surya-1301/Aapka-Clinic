@@ -61,6 +61,7 @@ app.post('/api/clinics', requireAuth(['owner']), async (req, res) => {
           email: payload.email,
           phone: payload.phone,
           role: 'clinic_admin',
+          clinicId: clinic.id,
           password: initialPassword,
         });
       }
@@ -184,7 +185,7 @@ app.patch('/api/tokens/:id', async (req, res) => {
 // Doctor NEXT / Skip
 app.post('/api/doctor/next', requireAuth(['doctor', 'clinic_admin', 'owner']), async (req, res) => {
   try {
-    const { doctorId = 'doc-1', action = 'next' } = req.body;
+    const { doctorId, action = 'next' } = req.body;
     const result = await store.advanceDoctorQueue(doctorId, action);
     await broadcastUpdate();
     res.json(result);
@@ -295,7 +296,7 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(401).json({ error: 'Incorrect password.' });
     }
 
-    if (!['owner', 'clinic_admin'].includes(staff.role)) {
+    if (!['reception', 'doctor', 'clinic_admin', 'owner'].includes(staff.role)) {
       return res.status(401).json({ error: 'This staff account is no longer active.' });
     }
 
@@ -308,8 +309,8 @@ app.post('/api/auth/login', async (req, res) => {
   }
 });
 
-// Change own password (admin only)
-app.post('/api/auth/change-password', requireAuth(['clinic_admin', 'owner']), async (req, res) => {
+// Change own password (authenticated staff)
+app.post('/api/auth/change-password', requireAuth(['reception', 'doctor', 'clinic_admin', 'owner']), async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body || {};
     await store.updateStaffPassword(req.authUser.sub, currentPassword, newPassword);

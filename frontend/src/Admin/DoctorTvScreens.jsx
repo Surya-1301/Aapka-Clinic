@@ -15,11 +15,11 @@ import { advanceDoctorQueue, addPatientVisit } from '../api.js';
 
 export function NextPatientScreen({ state, staffUser, onOpenHistory, onNotify }) {
   const [doctorId, setDoctorId] = useState(
-    staffUser?.doctorId || state.doctors[0]?.id || 'doc-1'
+    staffUser?.doctorId || state.doctors[0]?.id || ''
   );
   const effectiveDoctorId = state.doctors.some((d) => d.id === doctorId)
     ? doctorId
-    : state.doctors[0]?.id || 'doc-1';
+    : state.doctors[0]?.id || '';
   const [loading, setLoading] = useState(false);
 
   const docTokens = state.tokens
@@ -56,12 +56,12 @@ export function NextPatientScreen({ state, staffUser, onOpenHistory, onNotify })
   }
 
   return (
-    <div className="w-full flex-1 bg-white sm:flex-none sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
-      {/* Dark Navy Header */}
-      <div className="flex items-center justify-between bg-[#0F172A] px-5 py-4 text-white">
+    <div className="w-full min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:flex-none">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-4 text-white sm:px-5 sm:py-5">
         <div className="flex items-center gap-2.5">
           <Stethoscope className="h-5 w-5 text-emerald-400" />
-          <h2 className="text-base font-bold">Doctor Panel</h2>
+          <h2 className="text-lg font-bold leading-tight">Doctor Panel</h2>
         </div>
         {state.doctors.length > 1 && <select
           value={effectiveDoctorId}
@@ -200,10 +200,10 @@ export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, 
   }
 
   return (
-    <div className="w-full flex-1 bg-white sm:flex-none sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
-      {/* Dark Navy Header */}
-      <div className="flex items-center justify-between bg-[#0F172A] px-5 py-4 text-white">
-        <h2 className="text-base font-bold">Patient History</h2>
+    <div className="w-full min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:flex-none">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-4 text-white sm:px-5 sm:py-5">
+        <h2 className="text-lg font-bold leading-tight">Patient History</h2>
         {state.patients.length > 1 && <select
           value={patient?.id || ''}
           onChange={(e) => {

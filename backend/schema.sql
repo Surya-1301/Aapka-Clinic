@@ -91,3 +91,7 @@ CREATE TABLE dbo.shard_directory (
   created_at DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
   CONSTRAINT PK_shard_directory PRIMARY KEY (entity_type, entity_key)
 );
+
+-- Persist clinic membership for newly created staff accounts.
+IF COL_LENGTH('dbo.staff', 'clinic_id') IS NULL
+ALTER TABLE dbo.staff ADD clinic_id NVARCHAR(64) NULL;

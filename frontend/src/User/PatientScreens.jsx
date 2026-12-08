@@ -47,10 +47,10 @@ export function TokenBookingScreen({ state, onBooked, onNotify }) {
     : [];
   const visibleDoctors = clinicDoctors.length > 0 ? clinicDoctors : doctors;
 
-  const [doctorId, setDoctorId] = useState(visibleDoctors[0]?.id || 'doc-1');
+  const [doctorId, setDoctorId] = useState(visibleDoctors[0]?.id || '');
   const effectiveDoctorId = visibleDoctors.some((d) => d.id === doctorId)
     ? doctorId
-    : visibleDoctors[0]?.id || 'doc-1';
+    : visibleDoctors[0]?.id || '';
   const [day, setDay] = useState('today');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -447,7 +447,7 @@ export function LiveQueueScreen({ state, activeToken, onSelectToken, onNotify })
     state.tokens[state.tokens.length - 1] ||
     null;
 
-  const myDoctorId = myToken?.doctorId || state.doctors[0]?.id || 'doc-1';
+  const myDoctorId = myToken?.doctorId || state.doctors[0]?.id || '';
   const myDay = myToken?.day || 'today';
   const doctorCurrentToken =
     state.tokens.find(

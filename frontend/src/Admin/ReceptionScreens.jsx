@@ -76,21 +76,21 @@ export function TodayQueueScreen({ state, onNotify }) {
   }
 
   return (
-    <div className="w-full flex-1 bg-white sm:flex-none sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
+    <div className="w-full min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:flex-none">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-600 px-6 py-4 text-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-4 text-white sm:px-5 sm:py-5">
         <div className="flex items-center gap-3">
-          <h2 className="text-lg font-bold">
+          <h2 className="text-lg font-bold leading-tight">
             {getDayLabel(dayFilter)}'s Queue
           </h2>
-          <div className="flex rounded-lg bg-emerald-700/60 p-0.5 text-[11px] font-semibold">
+          <div className="flex rounded-lg bg-white/10 p-0.5 text-[11px] font-semibold">
             {['today', 'tomorrow'].map((d) => (
               <button
                 key={d}
                 type="button"
                 onClick={() => setDayFilter(d)}
                 className={`rounded-md px-2.5 py-0.5 capitalize transition ${
-                  dayFilter === d ? 'bg-white text-emerald-700' : 'text-emerald-100'
+                  dayFilter === d ? 'bg-white text-slate-900' : 'text-slate-200'
                 }`}
               >
                 {getDayLabel(d)}
@@ -278,10 +278,10 @@ export function TodayQueueScreen({ state, onNotify }) {
 export function WalkInEntryScreen({ state, onNotify }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [doctorId, setDoctorId] = useState(state.doctors[0]?.id || 'doc-1');
+  const [doctorId, setDoctorId] = useState(state.doctors[0]?.id || '');
   const effectiveDoctorId = state.doctors.some((d) => d.id === doctorId)
     ? doctorId
-    : state.doctors[0]?.id || 'doc-1';
+    : state.doctors[0]?.id || '';
   const [createdToken, setCreatedToken] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -319,9 +319,9 @@ export function WalkInEntryScreen({ state, onNotify }) {
   }
 
   return (
-    <div className="w-full flex-1 bg-white sm:flex-none sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
-      <div className="bg-emerald-600 px-6 py-4 text-white">
-        <h2 className="text-lg font-bold">Walk-in Entry</h2>
+    <div className="w-full min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:flex-none">
+      <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-4 text-white sm:px-5 sm:py-5">
+        <h2 className="text-lg font-bold leading-tight">Walk-in Entry</h2>
       </div>
 
       <div className="grid gap-6 p-6 md:grid-cols-5">
@@ -469,9 +469,9 @@ export function PatientSearchScreen({ state, onSelectPatient }) {
   });
 
   return (
-    <div className="w-full flex-1 bg-white sm:flex-none sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
-      <div className="bg-emerald-600 px-6 py-4 text-white">
-        <h2 className="text-lg font-bold">Patient Search</h2>
+    <div className="w-full min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:flex-none">
+      <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-4 text-white sm:px-5 sm:py-5">
+        <h2 className="text-lg font-bold leading-tight">Patient Search</h2>
       </div>
 
       <div className="p-6">

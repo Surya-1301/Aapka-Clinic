@@ -1,3 +1,4 @@
+import { DEMO_CLEANUP_SQL } from './demoCleanup.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -196,7 +197,7 @@ export class AzureSqlStore {
     // Remove legacy/demo operational data on startup. Only the owner account is
     // retained; clinics and staff are created explicitly by the owner.
     if (shardId !== this.getPrimaryShardId()) {
-      await pool.request().batch("DELETE FROM dbo.tokens WHERE clinic_id = 'clinic-1'; DELETE FROM dbo.doctors WHERE clinic_id = 'clinic-1'; DELETE FROM dbo.clinics WHERE id = 'clinic-1'; DELETE FROM dbo.staff WHERE email IN ('admin@aapkaclinic.com', 'vmazedaar@gmail.com');");
+      await pool.request().batch(DEMO_CLEANUP_SQL);
       return;
     }
 
@@ -207,7 +208,7 @@ export class AzureSqlStore {
         .input('email', sql.NVarChar(255), 'shubhamrebel0102@gmail.com')
         .input('passwordHash', sql.NVarChar(255), hashPassword('Rebel_0102'))
         .query(
-          "UPDATE dbo.staff SET email = @email, password_hash = @passwordHash, role = 'owner' WHERE id = 'staff-3' OR email IN ('admin@aapkaclinic.com', 'vmazedaar@gmail.com', 'shubhamrebel0102@gmail.com')"
+          "UPDATE dbo.staff SET email = @email, password_hash = @passwordHash, role = 'owner' WHERE role = 'owner' AND (id = 'staff-3' OR email = 'shubhamrebel0102@gmail.com')"
         );
       if ((ownerUpdate.rowsAffected?.[0] || 0) === 0) {
         await pool
@@ -219,7 +220,7 @@ export class AzureSqlStore {
           .input('passwordHash', sql.NVarChar(255), hashPassword('Rebel_0102'))
           .query("INSERT INTO dbo.staff (id, name, phone, email, role, password_hash) VALUES (@id, @name, @phone, @email, 'owner', @passwordHash)");
       }
-      await pool.request().batch("DELETE FROM dbo.tokens WHERE clinic_id = 'clinic-1'; DELETE FROM dbo.doctors WHERE clinic_id = 'clinic-1'; DELETE FROM dbo.clinics WHERE id = 'clinic-1'; DELETE FROM dbo.staff WHERE email IN ('admin@aapkaclinic.com', 'vmazedaar@gmail.com');");
+      await pool.request().batch(DEMO_CLEANUP_SQL);
       return;
     }
 
@@ -232,38 +233,6 @@ export class AzureSqlStore {
       .input('opdTiming', sql.NVarChar(100), '10-2 · 5-9')
       .query(
         'INSERT INTO dbo.settings (id, clinic_name, online_token_enabled, token_limit, opd_timing) VALUES (@id, @clinicName, @onlineTokenEnabled, @tokenLimit, @opdTiming)'
-      );
-
-    await pool
-      .request()
-      .input('id', sql.NVarChar(64), 'clinic-1')
-      .input('name', sql.NVarChar(200), 'Aapka Clinic')
-      .input('specialty', sql.NVarChar(200), 'General & Family Medicine')
-      .input('address', sql.NVarChar(300), 'Clinic OPD')
-      .input('phone', sql.NVarChar(32), '')
-      .input('opdTiming', sql.NVarChar(100), '10-2 · 5-9')
-      .input('tokenLimit', sql.Int, 60)
-      .input('onlineTokenEnabled', sql.Bit, 1)
-      .input(
-        'about',
-        sql.NVarChar(sql.MAX),
-        'Aapka Clinic provides general physician consultations, fever and chronic care, and walk-in or online OPD token booking with live queue tracking.'
-      )
-      .query(
-        'INSERT INTO dbo.clinics (id, name, specialty, address, phone, opd_timing, token_limit, online_token_enabled, about) VALUES (@id, @name, @specialty, @address, @phone, @opdTiming, @tokenLimit, @onlineTokenEnabled, @about)'
-      );
-
-    await pool
-      .request()
-      .input('id', sql.NVarChar(64), 'doc-1')
-      .input('clinicId', sql.NVarChar(64), 'clinic-1')
-      .input('name', sql.NVarChar(200), 'Dr. Sharma')
-      .input('opdName', sql.NVarChar(200), 'General OPD')
-      .input('timing', sql.NVarChar(100), '10 AM – 2 PM')
-      .input('avgConsultMins', sql.Int, 5)
-      .input('active', sql.Bit, 1)
-      .query(
-        'INSERT INTO dbo.doctors (id, clinic_id, name, opd_name, timing, avg_consult_mins, active) VALUES (@id, @clinicId, @name, @opdName, @timing, @avgConsultMins, @active)'
       );
 
     const initialStaff = [
@@ -284,7 +253,7 @@ export class AzureSqlStore {
         );
     }
 
-    await pool.request().batch("DELETE FROM dbo.tokens WHERE clinic_id = 'clinic-1'; DELETE FROM dbo.doctors WHERE clinic_id = 'clinic-1'; DELETE FROM dbo.clinics WHERE id = 'clinic-1'; DELETE FROM dbo.staff WHERE email IN ('admin@aapkaclinic.com', 'vmazedaar@gmail.com');");
+    await pool.request().batch(DEMO_CLEANUP_SQL);
   }
 
   invalidateSnapshotCache() {
@@ -548,6 +517,7 @@ export class AzureSqlStore {
             phone: row.phone,
             email: row.email,
             role: row.role,
+            clinicId: row.clinic_id || undefined,
             doctorId: row.doctor_id || undefined,
             passwordHash: row.password_hash || null,
           }
@@ -566,6 +536,7 @@ export class AzureSqlStore {
           phone: row.phone,
           email: row.email,
           role: row.role,
+          clinicId: row.clinic_id || undefined,
           doctorId: row.doctor_id || undefined,
           passwordHash: row.password_hash || null,
         }
@@ -596,18 +567,19 @@ export class AzureSqlStore {
 
   async listStaff() {
     const primaryPool = await this.getPool(this.getPrimaryShardId());
-    const res = await primaryPool.request().query('SELECT id, name, phone, email, role, doctor_id FROM dbo.staff ORDER BY id ASC');
+    const res = await primaryPool.request().query('SELECT id, name, phone, email, role, doctor_id, clinic_id FROM dbo.staff ORDER BY id ASC');
     return res.recordset.map((row) => ({
       id: row.id,
       name: row.name,
       phone: row.phone,
       email: row.email,
       role: row.role,
+      clinicId: row.clinic_id || undefined,
       doctorId: row.doctor_id || undefined,
     }));
   }
 
-  async createStaffAccount({ name, email, phone, role, password, doctorId = null }) {
+  async createStaffAccount({ name, email, phone, role, password, doctorId = null, clinicId = null }) {
     const cleanName = String(name || '').trim();
     const cleanEmail = String(email || '').trim().toLowerCase();
     const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
@@ -638,7 +610,8 @@ export class AzureSqlStore {
       phone: cleanPhone,
       email: cleanEmail,
       role: normalizedRole,
-      doctorId: normalizedRole === 'doctor' ? doctorId || 'doc-1' : undefined,
+      clinicId,
+      doctorId: normalizedRole === 'doctor' ? doctorId || null : undefined,
     };
     await primaryPool
       .request()
@@ -647,10 +620,11 @@ export class AzureSqlStore {
       .input('phone', sql.NVarChar(32), member.phone)
       .input('email', sql.NVarChar(255), member.email)
       .input('role', sql.NVarChar(64), member.role)
+      .input('clinicId', sql.NVarChar(64), clinicId)
       .input('doctorId', sql.NVarChar(64), member.doctorId || null)
       .input('passwordHash', sql.NVarChar(255), hashPassword(password))
       .query(
-        'INSERT INTO dbo.staff (id, name, phone, email, role, doctor_id, password_hash) VALUES (@id, @name, @phone, @email, @role, @doctorId, @passwordHash)'
+        'INSERT INTO dbo.staff (id, name, phone, email, role, doctor_id, password_hash, clinic_id) VALUES (@id, @name, @phone, @email, @role, @doctorId, @passwordHash, @clinicId)'
       );
     return member;
   }
@@ -721,7 +695,7 @@ export class AzureSqlStore {
       throw new Error('Another staff account already uses this email or phone.');
     }
 
-    const nextDoctorId = nextRole === 'doctor' ? target.doctor_id || 'doc-1' : null;
+    const nextDoctorId = nextRole === 'doctor' ? target.doctor_id || null : null;
     await primaryPool
       .request()
       .input('id', sql.NVarChar(64), staffId)
@@ -757,7 +731,8 @@ export class AzureSqlStore {
       throw new Error(`Today's token limit (${snapshot.settings.tokenLimit}) has been reached.`);
     }
 
-    const doctor = snapshot.doctors.find((d) => d.id === doctorId) || snapshot.doctors[0];
+    const doctor = snapshot.doctors.find((d) => d.id === doctorId && (!clinicId || d.clinicId === clinicId));
+    if (!doctor || !snapshot.clinics.some((clinic) => clinic.id === doctor.clinicId)) throw new Error('Select a doctor from an existing clinic.');
     const nextNumber = dayTokens.reduce((max, t) => Math.max(max, t.number), 0) + 1;
     const cleanPhone = String(phone).replace(/\D/g, '').slice(-10);
     const cleanName = name.trim();
@@ -804,7 +779,7 @@ export class AzureSqlStore {
       patientId: patient.id,
       patientName: patient.name,
       phone: patient.phone,
-      clinicId: clinicId || doctor.clinicId || 'clinic-1',
+      clinicId: doctor.clinicId,
       doctorId: doctor.id,
       opdName: doctor.opdName,
       day: normalizedDay,
@@ -913,7 +888,7 @@ export class AzureSqlStore {
     };
   }
 
-  async advanceDoctorQueue(doctorId = 'doc-1', action = 'next') {
+  async advanceDoctorQueue(doctorId, action = 'next') {
     const snapshot = await this.getSnapshot();
     const todayDoctorTokens = snapshot.tokens
       .filter((t) => t.day === 'today' && t.doctorId === doctorId && t.status !== 'CANCELLED')
@@ -1050,25 +1025,18 @@ export class AzureSqlStore {
         'UPDATE dbo.settings SET clinic_name = @clinicName, online_token_enabled = @onlineTokenEnabled, token_limit = @tokenLimit, opd_timing = @opdTiming WHERE id = 1'
       );
 
-    await primaryPool
-      .request()
-      .input('clinicName', sql.NVarChar(200), next.clinicName)
-      .input('onlineTokenEnabled', sql.Bit, next.onlineTokenEnabled ? 1 : 0)
-      .input('tokenLimit', sql.Int, next.tokenLimit)
-      .input('opdTiming', sql.NVarChar(100), next.opdTiming)
-      .query(
-        "UPDATE dbo.clinics SET name = @clinicName, online_token_enabled = @onlineTokenEnabled, token_limit = @tokenLimit, opd_timing = @opdTiming WHERE id = 'clinic-1'"
-      );
-
     this.invalidateSnapshotCache();
     return next;
   }
 
-  async addDoctor({ name, opdName, timing, avgConsultMins = 5 }) {
+  async addDoctor({ name, opdName, timing, avgConsultMins = 5, clinicId }) {
+    const snapshot = await this.getSnapshot();
+    const clinic = clinicId ? snapshot.clinics.find((item) => item.id === clinicId) : snapshot.clinics.length === 1 ? snapshot.clinics[0] : null;
+    if (!clinic) throw new Error('Select an existing clinic before adding a doctor.');
     const primaryPool = await this.getPool(this.getPrimaryShardId());
     const doc = {
       id: `doc-${Date.now()}`,
-      clinicId: 'clinic-1',
+      clinicId: clinic.id,
       name: name.trim(),
       opdName: (opdName || '').trim() || 'General OPD',
       timing: (timing || '').trim() || '10 AM – 2 PM',

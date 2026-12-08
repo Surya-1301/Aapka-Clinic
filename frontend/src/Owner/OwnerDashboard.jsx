@@ -1,12 +1,13 @@
+import { getClinicStaff, getClinicReportState } from './clinicScope.js';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, BarChart3, Building2, CheckCircle2, Plus, ShieldCheck, Pencil, Trash2 } from 'lucide-react';
+import { BarChart3, Building2, CheckCircle2, Plus, ShieldCheck, Pencil, Trash2 } from 'lucide-react';
 import { fetchStaff, deleteClinic as deleteClinicApi, saveClinic as saveClinicApi } from '../api.js';
 import { DailyReportScreen } from '../Admin/ClinicAdminScreens.jsx';
 
-export default function OwnerDashboard({ state, onNavigate, onSelectClinic }) {
+export default function OwnerDashboard({ state, onNavigate, onSelectClinic, onClinicChange }) {
   const [showRegister, setShowRegister] = useState(false);
   const [form, setForm] = useState({ name: '', specialty: '', address: '', phone: '', email: '', password: '' });
-  const [clinics, setClinics] = useState((state.clinics || []).filter((clinic) => clinic.id !== 'clinic-1'));
+  const clinics = state.clinics || [];
   const [editingClinic, setEditingClinic] = useState(null);
   const [oneTimePassword, setOneTimePassword] = useState('');
   const tokens = state.tokens.filter((token) => token.day === 'today' && token.status !== 'CANCELLED');
@@ -15,7 +16,7 @@ export default function OwnerDashboard({ state, onNavigate, onSelectClinic }) {
   const startEditClinic = (clinic) => {
     setEditingClinic(clinic);
     setShowRegister(true);
-    setForm({ name: clinic.name || '', specialty: clinic.specialty || '', address: clinic.address || '', phone: clinic.phone || '', email: clinic.email || 'vmazedaar@gmail.com', password: 'Rebel_0102' });
+    setForm({ name: clinic.name || '', specialty: clinic.specialty || '', address: clinic.address || '', phone: clinic.phone || '', email: clinic.email || '', password: '' });
   };
   const openRegister = () => {
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
@@ -33,7 +34,7 @@ export default function OwnerDashboard({ state, onNavigate, onSelectClinic }) {
   };
   const deleteClinic = async (clinic) => {
     if (window.confirm(`Delete ${clinic.name}? This cannot be undone.`)) {
-      try { await deleteClinicApi(clinic.id); setClinics((prev) => prev.filter((item) => item.id !== clinic.id)); }
+      try { await deleteClinicApi(clinic.id); onClinicChange(clinic, true); }
       catch (error) { window.alert(error.message); }
     }
   };
@@ -45,7 +46,8 @@ export default function OwnerDashboard({ state, onNavigate, onSelectClinic }) {
     let saved;
     try { saved = await saveClinicApi(clinic); } catch (error) { window.alert(error.message || 'Unable to save clinic.'); return; }
     if (saved?.initialPassword) window.alert(`Clinic admin login created.\nEmail: ${clinic.email}\nOne-time password: ${saved.initialPassword}`);
-    setClinics((prev) => editingClinic ? prev.map((item) => item.id === editingClinic.id ? { ...item, ...clinic } : item) : [...prev, clinic]);
+    const { password: _password, initialPassword: _initialPassword, ...savedClinic } = saved || clinic;
+    onClinicChange(savedClinic);
     setEditingClinic(null); setShowRegister(false); setForm({ name: '', specialty: '', address: '', phone: '', email: '', password: '' });
   };
 
@@ -60,12 +62,39 @@ export default function OwnerDashboard({ state, onNavigate, onSelectClinic }) {
   </div>;
 }
 
-export { OwnerDashboard as OwnerDashboardScreen };
-
 export function OwnerClinicDashboard({ state, clinicId, onBack }) {
   const clinic = state.clinics?.find((item) => item.id === clinicId);
   const tokens = state.tokens.filter((token) => token.day === 'today' && token.clinicId === clinicId && token.status !== 'CANCELLED');
   const [staff, setStaff] = useState([]);
   useEffect(() => { fetchStaff().then(setStaff).catch(() => setStaff([])); }, []);
-  return <div className="space-y-6"><div className="rounded-3xl bg-slate-950 p-7 text-white"><p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-300">Clinic dashboard</p><h1 className="mt-2 text-3xl font-black">{clinic?.name || 'Clinic'}</h1><p className="mt-2 text-sm text-slate-300">Daily operations and assigned staff</p></div><DailyReportScreen state={state} onNotify={() => {}} /><div className="grid gap-4 sm:grid-cols-3">{[['Today’s tokens', tokens.length], ['Waiting', tokens.filter((t) => t.status === 'WAITING').length], ['Completed', tokens.filter((t) => t.status === 'COMPLETED').length]].map(([label, value]) => <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><p className="text-xs font-bold uppercase text-slate-500">{label}</p><p className="mt-2 text-3xl font-black text-slate-900">{value}</p></div>)}</div><section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><div className="flex items-center justify-between"><div><h2 className="text-lg font-bold text-slate-900">Staff details</h2><p className="mt-1 text-sm text-slate-500">Accounts with access to clinic operations.</p></div><span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">{staff.length} members</span></div><div className="mt-5 space-y-2">{staff.map((member) => <div key={member.id} className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3"><div><p className="text-sm font-bold text-slate-800">{member.name}</p><p className="text-xs text-slate-500">{member.email || member.phone}</p></div><span className="text-xs font-semibold capitalize text-emerald-700">{member.role.replace('_', ' ')}</span></div>)}</div></section></div>;
+  const clinicStaff = getClinicStaff(staff, state.doctors, clinicId, state.clinics);
+  const reportState = getClinicReportState(state, clinicId);
+  return (
+    <div className="min-w-0 space-y-4 px-3 py-3 sm:space-y-6 sm:p-0">
+      <DailyReportScreen state={reportState} clinicName={clinic?.name} onNotify={() => {}} />
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        {[["Today’s tokens", tokens.length], ['Waiting', tokens.filter((t) => t.status === 'WAITING').length], ['Completed', tokens.filter((t) => t.status === 'COMPLETED').length]].map(([label, value]) => (
+          <div key={label} className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:rounded-2xl sm:p-5">
+            <p className="text-[10px] font-bold uppercase leading-4 text-slate-500 sm:text-xs">{label}</p>
+            <p className="mt-2 break-words text-2xl font-black text-slate-900 sm:text-3xl">{value}</p>
+          </div>
+        ))}
+      </div>
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1 basis-40"><h2 className="text-base font-bold text-slate-900 sm:text-lg">Admin & staff details</h2><p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">Admin and staff assigned to this clinic.</p></div>
+          <span className="shrink-0 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">{clinicStaff.length} members</span>
+        </div>
+        <div className="mt-4 space-y-2">
+          {clinicStaff.length === 0 && <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-500">No staff assigned to this clinic yet.</p>}
+          {clinicStaff.map((member) => (
+            <div key={member.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-3 sm:px-4">
+              <div className="min-w-0 flex-1 basis-40"><p className="break-words text-sm font-bold text-slate-800">{member.name}</p><p className="break-all text-xs text-slate-500">{member.email}</p>{member.phone && <p className="mt-1 text-xs text-slate-500">{member.phone}</p>}</div>
+              <span className="text-xs font-semibold capitalize text-emerald-700">{member.role === 'clinic_admin' ? 'Clinic admin' : member.role.replace('_', ' ')}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
 }

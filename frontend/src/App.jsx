@@ -1,3 +1,4 @@
+import { normalizeClinicState, updateClinicList } from './clinicState.js';
 import React, { useState, useEffect } from 'react';
 import { CalendarPlus, CheckCircle2, Clock3 } from 'lucide-react';
 import { fetchState, getApiUrl, getAuthToken, setAuthToken } from './api.js';
@@ -147,6 +148,13 @@ export default function App() {
     }
   }, [staffUser, staySignedIn]);
 
+  function handleClinicChange(clinic, deleted = false) {
+    setState((current) => current ? {
+      ...current,
+      clinics: updateClinicList(current.clinics || [], clinic, deleted),
+    } : current);
+  }
+
   function notify(msg) {
     setToast(msg);
   }
@@ -173,7 +181,7 @@ export default function App() {
       return fetchState()
         .then((data) => {
           if (!active) return;
-          setState(data);
+          setState(normalizeClinicState(data));
           setLoadError('');
         })
         .catch((err) => {
@@ -194,7 +202,7 @@ export default function App() {
     };
     es.addEventListener('state', (e) => {
       try {
-        setState(JSON.parse(e.data));
+        setState(normalizeClinicState(JSON.parse(e.data)));
         setLoadError('');
         sseOpen = true;
       } catch {
@@ -324,7 +332,7 @@ export default function App() {
         />
       )}
       {currentScreenId === 9 && <TVScreen state={state} />}
-      {currentScreenId === 10 && (staffUser?.role === 'owner' ? (selectedClinicId ? <><button type="button" onClick={() => { setSelectedClinicId(null); window.history.pushState({ screenId: 10 }, '', '/owner'); }} className="mb-4 hidden w-fit items-center rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm hover:border-emerald-400 hover:text-emerald-700 sm:inline-flex">←&nbsp; Back </button><OwnerClinicDashboard state={state} clinicId={selectedClinicId} onBack={() => setSelectedClinicId(null)} /></> : <OwnerDashboardScreen state={state} onNavigate={setActiveScreen} onSelectClinic={(clinicId) => { setSelectedClinicId(clinicId); window.history.pushState({ screenId: 10 }, '', `/owner/clinic/${clinicId}`); setActiveScreenState(10); }} />) : <DailyReportScreen state={state} onNotify={notify} />)}
+      {currentScreenId === 10 && (staffUser?.role === 'owner' ? (selectedClinicId ? <><button type="button" onClick={() => { setSelectedClinicId(null); window.history.pushState({ screenId: 10 }, '', '/owner'); }} className="mb-4 hidden w-fit items-center rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm hover:border-emerald-400 hover:text-emerald-700 sm:inline-flex">←&nbsp; Back </button><OwnerClinicDashboard state={state} clinicId={selectedClinicId} onBack={() => setSelectedClinicId(null)} /></> : <OwnerDashboardScreen state={state} onClinicChange={handleClinicChange} onNavigate={setActiveScreen} onSelectClinic={(clinicId) => { setSelectedClinicId(clinicId); window.history.pushState({ screenId: 10 }, '', `/owner/clinic/${clinicId}`); setActiveScreenState(10); }} />) : <DailyReportScreen state={state} onNotify={notify} />)}
       {currentScreenId === 11 && <SettingsScreen state={state} staffUser={staffUser} selectedClinicId={selectedClinicId} onNotify={notify} onBack={() => setActiveScreen(staffUser?.role === 'owner' ? 10 : 4)} onLogout={handleLogout} />}
       {currentScreenId === 12 && (
         <StaffLoginScreen

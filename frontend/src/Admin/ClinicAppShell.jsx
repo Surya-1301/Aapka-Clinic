@@ -202,27 +202,27 @@ export default function ClinicAppShell({
         {screens.filter((screen) => screen.id === 10 || screen.id === 11).map((screen) => { const Icon = SCREEN_ICONS[screen.id] || ClipboardList; const isActive = screen.id === activeNavScreen; return <button key={screen.id} type="button" onClick={() => navigateTo(screen.id)} className={`flex min-w-[110px] shrink-0 flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-semibold ${isActive ? 'bg-emerald-50 text-emerald-700' : 'text-slate-500'}`}><Icon className="h-6 w-6" /><span>{screen.label}</span></button>; })}
       </nav>
       <div className={`flex min-h-screen flex-col pb-20 lg:pb-0 ${role === 'owner' ? '' : 'lg:pl-64'}`}>
-        <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-slate-200/80 bg-white/90 px-3 backdrop-blur-md sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between gap-2 border-b border-slate-200/80 bg-white/90 px-3 backdrop-blur-md sm:px-6 lg:px-8">
+          <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-3">
             {role !== 'owner' && <button
               type="button"
               aria-label="Open navigation"
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen(true)}
-              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+              className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 sm:p-2 lg:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>}
             {(
-              <a href={role === 'owner' ? '/owner' : role === 'doctor' ? '/doctor' : role === 'reception' ? '/reception' : '/'} aria-label={role === 'owner' ? 'Owner dashboard' : role === 'doctor' ? 'Doctor dashboard' : role === 'reception' ? 'Reception dashboard' : 'Aapka Clinic home'} className={`mr-2 inline-flex shrink-0 items-center ${role === 'owner' ? '' : 'lg:hidden'}`}>
-                <img src="/logo.png" alt="Aapka Clinic" className="h-8 w-auto object-contain sm:h-9" />
+              <a href={role === 'owner' ? '/owner' : role === 'doctor' ? '/doctor' : role === 'reception' ? '/reception' : '/'} aria-label={role === 'owner' ? 'Owner dashboard' : role === 'doctor' ? 'Doctor dashboard' : role === 'reception' ? 'Reception dashboard' : 'Aapka Clinic home'} className={`inline-flex shrink-0 items-center ${role === 'owner' ? '' : 'lg:hidden'}`}>
+                <img src="/logo.png" alt="Aapka Clinic" className="h-7 w-auto object-contain sm:h-9" />
               </a>
             )}
           </div>
 
-          <div ref={searchBoxRef} className={`relative shrink-0 ${activeScreen === 11 ? 'hidden' : ''}`}>
-            <div className="flex w-36 items-center rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/20 sm:w-64 md:w-72">
-              <Search className="mr-2 h-4 w-4 shrink-0 text-slate-400" />
+          <div ref={searchBoxRef} className={`relative min-w-0 flex-1 max-w-[162px] sm:flex-none sm:max-w-none ${activeScreen === 11 ? 'hidden' : ''}`}>
+            <div className="flex w-full items-center rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/20 sm:w-64 sm:py-1.5 md:w-72">
+              <Search className="mr-1.5 h-4 w-4 shrink-0 text-slate-400 sm:mr-2" />
               <input
                 type="search"
                 aria-label={role === 'owner' ? 'Search clinics' : 'Search patients'}
@@ -236,7 +236,7 @@ export default function ClinicAppShell({
                   if (e.key === 'Escape') setSearchOpen(false);
                 }}
                 placeholder={role === 'owner' ? 'Search clinics...' : 'Search patients...'}
-                className="w-full bg-transparent text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none sm:text-sm"
+                className="min-w-0 w-full bg-transparent text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none sm:text-sm"
               />
               {searchQuery && (
                 <button
@@ -295,7 +295,7 @@ export default function ClinicAppShell({
           </div>
         </header>
 
-        <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col p-0 sm:px-6 sm:py-8 lg:px-8">
+        <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col p-3 sm:px-6 sm:py-8 lg:px-8">
           {children}
         </main>
       </div>
