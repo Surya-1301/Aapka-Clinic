@@ -434,11 +434,11 @@ export default function App() {
         </nav>
       )}
       {![9, 14].includes(currentScreenId) && (
-        <footer className={`pointer-events-none fixed inset-x-0 bottom-2 z-30 text-center text-xs text-slate-400 ${isStaffPage && staffUser?.role !== 'owner' ? 'lg:pl-64' : ''}`}>
+        <footer className={`py-4 text-center text-xs text-slate-400 ${isStaffPage && staffUser?.role !== 'owner' ? 'lg:pl-64' : ''}`}>
           <button
             type="button"
             onClick={() => setActiveScreen(14)}
-            className="pointer-events-auto underline underline-offset-2 hover:text-slate-600"
+            className="underline underline-offset-2 hover:text-slate-600"
           >
             {tr.privacyLink}
           </button>
