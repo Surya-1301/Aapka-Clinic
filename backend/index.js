@@ -44,6 +44,33 @@ app.delete('/api/clinics/:id', requireAuth(['owner']), async (req, res) => {
   catch (err) { res.status(400).json({ error: err.message }); }
 });
 
+app.patch('/api/clinics/:id', requireAuth(['clinic_admin', 'owner']), async (req, res) => {
+  try {
+    if (req.authUser.role === 'clinic_admin' && req.authUser.clinicId !== req.params.id) {
+      return res.status(403).json({ error: 'You can only update your assigned clinic.' });
+    }
+    const snapshot = await store.getSnapshot();
+    const existing = (snapshot.clinics || []).find((c) => c.id === req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Clinic not found.' });
+    const { name, specialty, address, phone, email } = req.body || {};
+    const cleanName = String(name ?? existing.name ?? '').trim();
+    if (!cleanName) return res.status(400).json({ error: 'Clinic name is required.' });
+    const updated = {
+      ...existing,
+      name: cleanName,
+      specialty: specialty !== undefined ? String(specialty).trim() : existing.specialty,
+      address: address !== undefined ? String(address).trim() : existing.address,
+      phone: phone !== undefined ? String(phone).trim() : existing.phone,
+      email: email !== undefined ? String(email).trim() : existing.email,
+    };
+    await store.upsertClinic(updated);
+    await broadcastUpdate();
+    res.json(updated);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 app.post('/api/clinics', requireAuth(['owner']), async (req, res) => {
   try {
     const payload = req.body || {};

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ClipboardList, UserPlus } from 'lucide-react';
 import {
   Search,
   User,
@@ -80,6 +81,7 @@ export function TodayQueueScreen({ state, onNotify }) {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-4 text-white sm:px-5 sm:py-5">
         <div className="flex items-center gap-3">
+          <ClipboardList className="h-5 w-5 text-emerald-400" />
           <h2 className="text-lg font-bold leading-tight">
             {getDayLabel(dayFilter)}'s Queue
           </h2>
@@ -320,7 +322,8 @@ export function WalkInEntryScreen({ state, onNotify }) {
 
   return (
     <div className="w-full min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:flex-none">
-      <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-4 text-white sm:px-5 sm:py-5">
+      <div className="flex items-center gap-2.5 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-4 text-white sm:px-5 sm:py-5">
+        <UserPlus className="h-5 w-5 text-emerald-400" />
         <h2 className="text-lg font-bold leading-tight">Walk-in Entry</h2>
       </div>
 
@@ -470,7 +473,8 @@ export function PatientSearchScreen({ state, onSelectPatient }) {
 
   return (
     <div className="w-full min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:flex-none">
-      <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-4 text-white sm:px-5 sm:py-5">
+      <div className="flex items-center gap-2.5 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-4 text-white sm:px-5 sm:py-5">
+        <Search className="h-5 w-5 text-emerald-400" />
         <h2 className="text-lg font-bold leading-tight">Patient Search</h2>
       </div>
 

@@ -105,6 +105,11 @@ export async function saveClinic(payload) {
   return parseJsonResponse(res, 'Clinic save failed');
 }
 
+export async function updateClinic(clinicId, payload) {
+  const res = await fetch(getApiUrl(`/api/clinics/${clinicId}`), { method: 'PATCH', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(payload) });
+  return parseJsonResponse(res, 'Clinic update failed');
+}
+
 export async function addDoctor(payload) {
   const res = await fetch(getApiUrl('/api/doctors'), {
     method: 'POST',

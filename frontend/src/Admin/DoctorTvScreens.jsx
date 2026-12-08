@@ -5,6 +5,7 @@ import {
   Play,
   SkipForward,
   FileText,
+  History,
   Plus,
   Volume2,
   VolumeX,
@@ -203,22 +204,10 @@ export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, 
     <div className="w-full min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:flex-none">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-4 text-white sm:px-5 sm:py-5">
-        <h2 className="text-lg font-bold leading-tight">Patient History</h2>
-        {state.patients.length > 0 && <select
-          value={patient?.id || ''}
-          onChange={(e) => {
-            const found = state.patients.find((p) => p.id === e.target.value);
-            onSelectPatient(found || null);
-          }}
-          className="max-w-[160px] rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 focus:outline-none"
-        >
-          <option value="">Select patient...</option>
-          {state.patients.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>}
+        <div className="flex items-center gap-2.5">
+          <History className="h-5 w-5 text-emerald-400" />
+          <h2 className="text-lg font-bold leading-tight">Patient History</h2>
+        </div>
       </div>
 
       <div className="p-5">

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { BarChart3, Settings } from 'lucide-react';
 import {
   ArrowRight,
   Download,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import {
   updateSettings,
+  updateClinic,
   addDoctor,
   updateDoctor,
   removeDoctor,
@@ -63,7 +65,10 @@ export function DailyReportScreen({ state, onNotify, clinicName }) {
     <div className="w-full min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-4 text-white sm:px-5 sm:py-5">
         <div className="min-w-0 flex-1 basis-40">
-          <h2 className="text-lg font-bold leading-tight">Daily Report</h2>
+          <div className="flex items-center gap-2.5">
+            <BarChart3 className="h-5 w-5 shrink-0 text-emerald-400" />
+            <h2 className="text-lg font-bold leading-tight">Daily Report</h2>
+          </div>
           <p className="mt-1 break-words text-xs text-slate-300">{clinicName || state.clinics?.[0]?.name || 'Clinic Admin'} · Today</p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5"><button type="button" onClick={handleDownloadPdf} className="flex items-center justify-center gap-1 rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[11px] font-semibold hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"><Download className="h-3 w-3" />PDF</button><button type="button" onClick={handleDownloadXls} className="flex items-center justify-center gap-1 rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[11px] font-semibold hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"><Download className="h-3 w-3" />XLS</button></div>
@@ -103,6 +108,34 @@ export function DailyReportScreen({ state, onNotify, clinicName }) {
 export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, onBack, onLogout }) {
   const { settings, doctors } = state;
   const selectedClinic = state.clinics?.find((clinic) => clinic.id === selectedClinicId) || state.clinics?.[0];
+  const [editingClinicDetails, setEditingClinicDetails] = useState(false);
+  const [clinicDetailName, setClinicDetailName] = useState(selectedClinic?.name || '');
+  const [clinicSpecialty, setClinicSpecialty] = useState(selectedClinic?.specialty || '');
+  const [clinicAddress, setClinicAddress] = useState(selectedClinic?.address || '');
+  const [clinicPhone, setClinicPhone] = useState(selectedClinic?.phone || '');
+  const [clinicEmail, setClinicEmail] = useState(selectedClinic?.email || '');
+  const [savingClinicDetails, setSavingClinicDetails] = useState(false);
+
+  async function handleSaveClinicDetails(e) {
+    e.preventDefault();
+    if (!selectedClinic?.id) return;
+    setSavingClinicDetails(true);
+    try {
+      await updateClinic(selectedClinic.id, {
+        name: clinicDetailName,
+        specialty: clinicSpecialty,
+        address: clinicAddress,
+        phone: clinicPhone,
+        email: clinicEmail,
+      });
+      setEditingClinicDetails(false);
+      onNotify('Clinic details updated.');
+    } catch (err) {
+      onNotify(err.message);
+    } finally {
+      setSavingClinicDetails(false);
+    }
+  }
   const [clinicName, setClinicName] = useState(settings.clinicName);
   const [limit, setLimit] = useState(String(settings.tokenLimit));
   const [timing, setTiming] = useState(settings.opdTiming);
@@ -464,9 +497,12 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
   return (
     <div className="mx-auto w-full max-w-6xl min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white pb-20 shadow-sm sm:flex-none sm:pb-0">
       <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-4 text-white sm:px-5 sm:py-5">
-        <h2 className="text-lg font-bold leading-tight">
-          {staffUser?.role === 'owner' ? 'Owner settings' : 'Clinic settings'}
-        </h2>
+        <div className="flex items-center gap-2.5">
+          <Settings className="h-5 w-5 shrink-0 text-emerald-400" />
+          <h2 className="text-lg font-bold leading-tight">
+            {staffUser?.role === 'owner' ? 'Owner settings' : 'Clinic settings'}
+          </h2>
+        </div>
         <p className="mt-1 text-xs text-slate-300">
           {staffUser?.role === 'owner'
             ? `${selectedClinic?.name || 'Clinic'} options`
@@ -478,6 +514,46 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
         {staffUser?.role === 'owner' && (
           <div className="my-4 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-800">
             Owner access is enabled across the clinic network. These options apply to {selectedClinic?.name || 'the selected clinic'}.
+          </div>
+        )}
+        {selectedClinic && (staffUser?.role === 'clinic_admin' || staffUser?.role === 'owner') && (
+          <div className="py-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-slate-800">Clinic details</p>
+                <p className="text-xs text-slate-500">
+                  {selectedClinic.name}
+                  {selectedClinic.specialty ? ` · ${selectedClinic.specialty}` : ''}
+                  {selectedClinic.address ? ` · ${selectedClinic.address}` : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setClinicDetailName(selectedClinic.name || '');
+                  setClinicSpecialty(selectedClinic.specialty || '');
+                  setClinicAddress(selectedClinic.address || '');
+                  setClinicPhone(selectedClinic.phone || '');
+                  setClinicEmail(selectedClinic.email || '');
+                  setEditingClinicDetails((v) => !v);
+                }}
+                className="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-emerald-400 hover:text-emerald-700"
+              >
+                {editingClinicDetails ? 'Cancel' : 'Edit'}
+              </button>
+            </div>
+            {editingClinicDetails && (
+              <form onSubmit={handleSaveClinicDetails} className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                <input required value={clinicDetailName} onChange={(e) => setClinicDetailName(e.target.value)} placeholder="Clinic name" className="rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm" />
+                <input value={clinicSpecialty} onChange={(e) => setClinicSpecialty(e.target.value)} placeholder="Specialty (e.g. General Medicine)" className="rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm" />
+                <input value={clinicAddress} onChange={(e) => setClinicAddress(e.target.value)} placeholder="Address" className="rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm sm:col-span-2" />
+                <input value={clinicPhone} onChange={(e) => setClinicPhone(e.target.value)} placeholder="Phone" className="rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm" />
+                <input type="email" value={clinicEmail} onChange={(e) => setClinicEmail(e.target.value)} placeholder="Email" className="rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm" />
+                <button type="submit" disabled={savingClinicDetails} className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60 sm:col-span-2">
+                  {savingClinicDetails ? 'Saving…' : 'Save clinic details'}
+                </button>
+              </form>
+            )}
           </div>
         )}
         {/* Online Token Toggle */}
@@ -718,6 +794,7 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
         </div>
 
         {/* Staff Accounts (Admin Only) */}
+        {(staffUser?.role === 'clinic_admin' || staffUser?.role === 'owner') && (
         <div className="py-4">
           <div className="flex items-center justify-between">
             <span className="text-sm font-semibold text-slate-800">Staff accounts</span>
@@ -922,6 +999,7 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
             </form>
           )}
         </div>
+        )}
 
         {/* Account Password */}
         <div className="py-4">
@@ -1153,11 +1231,6 @@ export function StaffLoginScreen({ currentUser, onLoginSuccess, onLogout, onNavi
           </button>
         </form>
       )}
-      <div className="mt-5 text-center">
-        <button type="button" onClick={() => onNavigate?.(14)} className="text-xs font-medium text-slate-500 underline underline-offset-2 hover:text-slate-800">
-          Privacy &amp; Legal Terms
-        </button>
-      </div>
     </div>
   );
 }

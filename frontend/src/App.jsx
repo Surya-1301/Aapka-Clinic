@@ -404,13 +404,6 @@ export default function App() {
           }`}
         >
           {screenContent}
-          {[1, 2, 3].includes(currentScreenId) && (
-            <footer className="mt-8 pb-16 text-center text-xs text-slate-400 sm:mt-10 sm:pb-4">
-              <button type="button" onClick={() => setActiveScreen(14)} className="underline underline-offset-2 hover:text-slate-600">
-                {tr.privacyLink}
-              </button>
-            </footer>
-          )}
         </main>
       )}
       {[1, 2, 3].includes(currentScreenId) && (
@@ -439,6 +432,17 @@ export default function App() {
             );
           })}
         </nav>
+      )}
+      {![9, 14].includes(currentScreenId) && (
+        <footer className={`pointer-events-none fixed inset-x-0 bottom-2 z-30 text-center text-xs text-slate-400 ${isStaffPage && staffUser?.role !== 'owner' ? 'lg:pl-64' : ''}`}>
+          <button
+            type="button"
+            onClick={() => setActiveScreen(14)}
+            className="pointer-events-auto underline underline-offset-2 hover:text-slate-600"
+          >
+            {tr.privacyLink}
+          </button>
+        </footer>
       )}
       {toast && (
         <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-xs font-semibold text-white shadow-xl">
