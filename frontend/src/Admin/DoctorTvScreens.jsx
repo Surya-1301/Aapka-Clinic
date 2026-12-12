@@ -216,7 +216,11 @@ export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, 
   const [saving, setSaving] = useState(false);
   const [showFollowUp, setShowFollowUp] = useState(false);
   const [followUpDoctorId, setFollowUpDoctorId] = useState(state.doctors[0]?.id || '');
-  const [followUpDay, setFollowUpDay] = useState('tomorrow');
+  const [followUpDay, setFollowUpDay] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return d.toISOString().slice(0, 10);
+  });
   const [bookingFollowUp, setBookingFollowUp] = useState(false);
 
   async function handleScheduleFollowUp(e) {
@@ -318,10 +322,14 @@ export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, 
             <select value={followUpDoctorId || state.doctors[0]?.id || ''} onChange={(e) => setFollowUpDoctorId(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium">
               {state.doctors.map((d) => <option key={d.id} value={d.id}>{d.name} · {d.opdName}</option>)}
             </select>
-            <select value={followUpDay} onChange={(e) => setFollowUpDay(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium">
-              <option value="today">Today</option>
-              <option value="tomorrow">Tomorrow</option>
-            </select>
+            <input
+              type="date"
+              required
+              min={new Date().toISOString().slice(0, 10)}
+              value={followUpDay}
+              onChange={(e) => setFollowUpDay(e.target.value)}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium"
+            />
             <button type="submit" disabled={bookingFollowUp} className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60">
               {bookingFollowUp ? 'Booking...' : 'Book Follow-up'}
             </button>
