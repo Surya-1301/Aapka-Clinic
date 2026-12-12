@@ -407,15 +407,20 @@ export class AzureSqlStore {
       about: c.about,
     }));
 
-    const doctors = doctorsRes.recordset.map((d) => ({
-      id: d.id,
-      clinicId: d.clinic_id,
-      name: d.name,
-      opdName: d.opd_name,
-      timing: d.timing,
-      avgConsultMins: d.avg_consult_mins,
-      active: Boolean(d.active),
-    }));
+    const doctors = doctorsRes.recordset.map((d) => {
+      const brk = this.doctorBreaks?.get(d.id);
+      return {
+        id: d.id,
+        clinicId: d.clinic_id,
+        name: d.name,
+        opdName: d.opd_name,
+        timing: d.timing,
+        avgConsultMins: d.avg_consult_mins,
+        active: Boolean(d.active),
+        onBreak: Boolean(brk?.onBreak),
+        breakMessage: brk?.breakMessage || '',
+      };
+    });
 
     const visitsByPatient = new Map();
     const patientsMap = new Map();
@@ -1091,6 +1096,14 @@ export class AzureSqlStore {
 
     this.invalidateSnapshotCache();
     return updated;
+  }
+
+  async setDoctorBreak(doctorId, { onBreak = false, breakMessage = 'Back in 15m' }) {
+    if (!this.doctorBreaks) this.doctorBreaks = new Map();
+    const cleanMsg = onBreak ? String(breakMessage || 'Back in 15m').trim() : '';
+    this.doctorBreaks.set(doctorId, { onBreak: Boolean(onBreak), breakMessage: cleanMsg });
+    this.invalidateSnapshotCache();
+    return { id: doctorId, onBreak: Boolean(onBreak), breakMessage: cleanMsg };
   }
 
   async removeDoctor(doctorId) {

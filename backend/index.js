@@ -274,6 +274,20 @@ app.patch('/api/doctors/:id', requireAuth(['clinic_admin', 'owner']), async (req
   }
 });
 
+app.post('/api/doctors/:id/break', requireAuth(['doctor', 'clinic_admin', 'owner']), async (req, res) => {
+  try {
+    const { onBreak = false, breakMessage = 'Back in 15m' } = req.body || {};
+    const doc = await store.setDoctorBreak(req.params.id, {
+      onBreak: Boolean(onBreak),
+      breakMessage: String(breakMessage || 'Back in 15m').trim(),
+    });
+    await broadcastUpdate();
+    res.json(doc);
+  } catch (err) {
+    res.status(404).json({ error: err.message });
+  }
+});
+
 app.delete('/api/doctors/:id', requireAuth(['clinic_admin', 'owner']), async (req, res) => {
   try {
     const doctors = await store.removeDoctor(req.params.id);

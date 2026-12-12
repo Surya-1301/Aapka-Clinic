@@ -128,6 +128,15 @@ export async function updateDoctor(id, payload) {
   return parseJsonResponse(res, 'Failed to update doctor');
 }
 
+export async function setDoctorBreak(id, payload) {
+  const res = await fetch(getApiUrl(`/api/doctors/${id}/break`), {
+    method: 'POST',
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(payload),
+  });
+  return parseJsonResponse(res, 'Failed to update break status');
+}
+
 export async function removeDoctor(id) {
   const res = await fetch(getApiUrl(`/api/doctors/${id}`), {
     method: 'DELETE',

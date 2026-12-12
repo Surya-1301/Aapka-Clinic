@@ -12,8 +12,22 @@ import {
   Paperclip,
   Maximize2,
   Minimize2,
+  Coffee,
+  Printer,
+  CalendarPlus,
 } from 'lucide-react';
-import { advanceDoctorQueue, addPatientVisit } from '../api.js';
+import { advanceDoctorQueue, addPatientVisit, setDoctorBreak, bookToken } from '../api.js';
+
+function printVisitSummaryPdf({ clinicName, doctorName, patient, visit }) {
+  if (typeof window === 'undefined' || !patient) return;
+  const win = window.open('', '_blank', 'width=720,height=640');
+  if (!win) return;
+  const dateStr = visit?.date || new Date().toLocaleDateString('en-IN');
+  win.document.write(`<!doctype html><html><head><title>Visit Summary - ${patient.name}</title><style>body{font-family:Arial,sans-serif;padding:32px;color:#0f172a}h1{margin:0;color:#047857;font-size:20px}p.sub{margin:4px 0 20px;color:#475569;font-size:13px}.box{border:1px solid #cbd5e1;border-radius:10px;padding:16px;margin-bottom:16px}.label{font-size:11px;font-weight:700;text-transform:uppercase;color:#64748b;margin-bottom:4px}.val{font-size:14px;margin:0 0 12px}</style></head><body><h1>${clinicName || 'Aapka Clinic'}</h1><p class="sub">${doctorName ? `${doctorName} · ` : ''}Visit Summary / Prescription · ${dateStr}</p><div class="box"><div class="label">Patient</div><p class="val"><strong>${patient.name}</strong> (+91 ${patient.phone})</p>${visit?.summary ? `<div class="label">Diagnosis / Summary</div><p class="val">${visit.summary}</p>` : ''}${visit?.notes ? `<div class="label">Clinical Notes</div><p class="val">${visit.notes}</p>` : ''}${visit?.advice ? `<div class="label">Rx / Advice</div><p class="val">${visit.advice}</p>` : ''}</div></body></html>`);
+  win.document.close();
+  win.focus();
+  win.print();
+}
 
 export function NextPatientScreen({ state, staffUser, onOpenHistory, onNotify }) {
   const [doctorId, setDoctorId] = useState(
@@ -65,7 +79,31 @@ export function NextPatientScreen({ state, staffUser, onOpenHistory, onNotify })
           <Stethoscope className="h-5 w-5 text-emerald-400" />
           <h2 className="text-lg font-bold leading-tight">Patient Queue</h2>
         </div>
-        {state.doctors.length > 1 && <select
+        <div className="flex flex-wrap items-center gap-2">
+          {effectiveDoctorId && (() => {
+            const activeDoc = state.doctors.find((d) => d.id === effectiveDoctorId);
+            const onBreak = Boolean(activeDoc?.onBreak);
+            return (
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await setDoctorBreak(effectiveDoctorId, { onBreak: !onBreak, breakMessage: 'Back in 15m' });
+                    onNotify(onBreak ? 'Queue resumed.' : 'Doctor break enabled (Back in 15m).');
+                  } catch (err) {
+                    onNotify(err.message);
+                  }
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                  onBreak ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-slate-200 hover:bg-white/20'
+                }`}
+              >
+                <Coffee className="h-3.5 w-3.5" />
+                {onBreak ? 'Resume Queue' : 'Take Break'}
+              </button>
+            );
+          })()}
+          {state.doctors.length > 1 && <select
           value={effectiveDoctorId}
           onChange={(e) => setDoctorId(e.target.value)}
           className="rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 focus:outline-none"
@@ -76,6 +114,7 @@ export function NextPatientScreen({ state, staffUser, onOpenHistory, onNotify })
             </option>
           ))}
         </select>}
+        </div>
       </div>
 
       <div className="p-6">
@@ -175,6 +214,34 @@ export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, 
   const [advice, setAdvice] = useState('');
   const [attachment, setAttachment] = useState('');
   const [saving, setSaving] = useState(false);
+  const [showFollowUp, setShowFollowUp] = useState(false);
+  const [followUpDoctorId, setFollowUpDoctorId] = useState(state.doctors[0]?.id || '');
+  const [followUpDay, setFollowUpDay] = useState('tomorrow');
+  const [bookingFollowUp, setBookingFollowUp] = useState(false);
+
+  async function handleScheduleFollowUp(e) {
+    e.preventDefault();
+    if (!patient) return;
+    const doc = state.doctors.find((d) => d.id === followUpDoctorId) || state.doctors[0];
+    if (!doc) return;
+    setBookingFollowUp(true);
+    try {
+      const token = await bookToken({
+        name: patient.name,
+        phone: patient.phone,
+        clinicId: doc.clinicId,
+        doctorId: doc.id,
+        day: followUpDay,
+        source: 'walk-in',
+      });
+      setShowFollowUp(false);
+      onNotify(`Follow-up token #${token.number} scheduled for ${followUpDay}.`);
+    } catch (err) {
+      onNotify(err.message);
+    } finally {
+      setBookingFollowUp(false);
+    }
+  }
 
   async function handleSaveVisit(e) {
     e.preventDefault();
@@ -226,15 +293,40 @@ export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, 
               <p className="text-[11px] font-medium text-slate-400">+91 {patient.phone}</p>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => setShowAdd(!showAdd)}
-            className="flex items-center gap-1 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Visit Note
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowFollowUp((v) => !v)}
+              className="flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+            >
+              <CalendarPlus className="h-3.5 w-3.5" />
+              Follow-up
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowAdd(!showAdd)}
+              className="flex items-center gap-1 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Visit Note
+            </button>
+          </div>
         </div>
+
+        {showFollowUp && (
+          <form onSubmit={handleScheduleFollowUp} className="mb-5 grid gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 sm:grid-cols-3">
+            <select value={followUpDoctorId || state.doctors[0]?.id || ''} onChange={(e) => setFollowUpDoctorId(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium">
+              {state.doctors.map((d) => <option key={d.id} value={d.id}>{d.name} · {d.opdName}</option>)}
+            </select>
+            <select value={followUpDay} onChange={(e) => setFollowUpDay(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium">
+              <option value="today">Today</option>
+              <option value="tomorrow">Tomorrow</option>
+            </select>
+            <button type="submit" disabled={bookingFollowUp} className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60">
+              {bookingFollowUp ? 'Booking...' : 'Book Follow-up'}
+            </button>
+          </form>
+        )}
 
         {showAdd && (
           <form
@@ -302,7 +394,17 @@ export function PatientHistoryScreen({ state, selectedPatient, onSelectPatient, 
                   }`}
                 />
                 <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
-                  <p className="text-[11px] font-semibold text-slate-400">{visit.date}</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] font-semibold text-slate-400">{visit.date}</p>
+                    <button
+                      type="button"
+                      onClick={() => printVisitSummaryPdf({ clinicName: state.settings?.clinicName, doctorName: state.doctors[0]?.name, patient, visit })}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
+                    >
+                      <Printer className="h-3 w-3" />
+                      Print PDF
+                    </button>
+                  </div>
                   <p className="mt-0.5 text-sm font-bold text-slate-900">{visit.summary}</p>
                   {visit.notes && <p className="mt-1 text-xs text-slate-600">{visit.notes}</p>}
                   {visit.advice && (
