@@ -3,6 +3,11 @@ name: Deploy backend to Oracle VM
 on:
   push:
     branches: [main]
+    paths:
+      - 'backend/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/deploy-backend-oracle.yml'
   workflow_dispatch:
 
 permissions:
