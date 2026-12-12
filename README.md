@@ -1,7 +1,7 @@
 # Aapka Clinic
 
 [![GitHub release](https://img.shields.io/github/v/release/Surya-1301/Aapka-Clinic)](https://github.com/Surya-1301/Aapka-Clinic/releases)
-[![Live site](https://img.shields.io/website?url=https%3A%2F%2Faapkaclinic.dpdns.org&label=live%20site)](https://aapkaclinic.dpdns.org)
+[![Live site](https://img.shields.io/website?url=https%3A%2F%2Faapkaclinic.pages.dev&label=live%20site)](https://aapkaclinic.dpdns.org)
 [![Android app](https://img.shields.io/badge/Android-APK_download-3DDC84?logo=android&logoColor=white)](https://github.com/Surya-1301/Aapka-Clinic/releases)
 [![License](https://img.shields.io/github/license/Surya-1301/Aapka-Clinic)](LICENSE)
 
