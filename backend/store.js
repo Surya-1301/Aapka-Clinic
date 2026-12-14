@@ -108,9 +108,21 @@ class ClinicStore {
       .filter((t) => t.status === 'WAITING')
       .sort((a, b) => a.number - b.number);
 
+    const clinics = (this.data.clinics || []).map((c) => {
+      if (c.email) return c;
+      const cleanPhone = String(c.phone || '').replace(/\D/g, '').slice(-10);
+      const admin = (this.data.staff || []).find(
+        (s) =>
+          s.role === 'clinic_admin' &&
+          s.email &&
+          (s.clinicId === c.id || (cleanPhone && String(s.phone || '').replace(/\D/g, '').slice(-10) === cleanPhone))
+      );
+      return admin ? { ...c, email: admin.email } : c;
+    });
+
     return {
       settings: this.data.settings,
-      clinics: this.data.clinics || [],
+      clinics,
       doctors: this.data.doctors,
       tokens: this.data.tokens,
       patients: this.data.patients,

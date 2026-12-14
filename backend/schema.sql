@@ -109,6 +109,9 @@ ALTER TABLE dbo.settings ADD call_booking_webhook_secret NVARCHAR(128) NULL;
 IF COL_LENGTH('dbo.clinics', 'call_booking_phone') IS NULL
 ALTER TABLE dbo.clinics ADD call_booking_phone NVARCHAR(32) NULL;
 
+IF COL_LENGTH('dbo.clinics', 'email') IS NULL
+ALTER TABLE dbo.clinics ADD email NVARCHAR(255) NULL;
+
 -- Call / IVR booking log
 IF OBJECT_ID('dbo.call_bookings', 'U') IS NULL
 CREATE TABLE dbo.call_bookings (

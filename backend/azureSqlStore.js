@@ -363,10 +363,11 @@ export class AzureSqlStore {
     }
 
     const primaryPool = await this.getPool(this.getPrimaryShardId());
-    const [settingsRes, clinicsRes, doctorsRes, callBookingsRes, shardDataList] = await Promise.all([
+    const [settingsRes, clinicsRes, doctorsRes, clinicAdminStaffRes, callBookingsRes, shardDataList] = await Promise.all([
       primaryPool.request().query('SELECT TOP 1 * FROM dbo.settings'),
       primaryPool.request().query('SELECT * FROM dbo.clinics'),
       primaryPool.request().query('SELECT * FROM dbo.doctors'),
+      primaryPool.request().query("SELECT clinic_id, email, phone FROM dbo.staff WHERE role = 'clinic_admin'").catch(() => ({ recordset: [] })),
       primaryPool.request().query('SELECT TOP 50 * FROM dbo.call_bookings ORDER BY created_at DESC').catch(() => ({ recordset: [] })),
       Promise.all(
         this.shardConfigs.map(async (cfg) => {
@@ -407,18 +408,34 @@ export class AzureSqlStore {
           opdTiming: '10-2 · 5-9',
         };
 
-    const clinics = clinicsRes.recordset.map((c) => ({
-      id: c.id,
-      name: c.name,
-      specialty: c.specialty,
-      address: c.address,
-      phone: c.phone,
-      callBookingPhone: c.call_booking_phone || '',
-      opdTiming: c.opd_timing,
-      tokenLimit: c.token_limit,
-      onlineTokenEnabled: Boolean(c.online_token_enabled),
-      about: c.about,
-    }));
+    const adminEmailByClinic = new Map();
+    const adminEmailByPhone = new Map();
+    for (const s of clinicAdminStaffRes?.recordset || []) {
+      if (s.clinic_id && s.email && !adminEmailByClinic.has(s.clinic_id)) {
+        adminEmailByClinic.set(s.clinic_id, s.email);
+      }
+      const cleanPhone = String(s.phone || '').replace(/\D/g, '').slice(-10);
+      if (cleanPhone && s.email && !adminEmailByPhone.has(cleanPhone)) {
+        adminEmailByPhone.set(cleanPhone, s.email);
+      }
+    }
+
+    const clinics = clinicsRes.recordset.map((c) => {
+      const cleanPhone = String(c.phone || '').replace(/\D/g, '').slice(-10);
+      return {
+        id: c.id,
+        name: c.name,
+        specialty: c.specialty,
+        address: c.address,
+        phone: c.phone,
+        email: c.email || adminEmailByClinic.get(c.id) || (cleanPhone ? adminEmailByPhone.get(cleanPhone) : '') || '',
+        callBookingPhone: c.call_booking_phone || '',
+        opdTiming: c.opd_timing,
+        tokenLimit: c.token_limit,
+        onlineTokenEnabled: Boolean(c.online_token_enabled),
+        about: c.about,
+      };
+    });
 
     const doctors = doctorsRes.recordset.map((d) => {
       const brk = this.doctorBreaks?.get(d.id);
@@ -1039,17 +1056,18 @@ export class AzureSqlStore {
       .input('specialty', sql.NVarChar(200), clinic.specialty || '')
       .input('address', sql.NVarChar(500), clinic.address || '')
       .input('phone', sql.NVarChar(32), clinic.phone || '')
+      .input('email', sql.NVarChar(255), clinic.email || '')
       .input('callBookingPhone', sql.NVarChar(32), clinic.callBookingPhone || '')
       .input('opdTiming', sql.NVarChar(100), clinic.opdTiming || '10-2 · 5-9')
       .input('tokenLimit', sql.Int, Math.max(1, Number(clinic.tokenLimit) || 60))
       .input('online', sql.Bit, clinic.onlineTokenEnabled === false ? 0 : 1);
     if (existing.recordset[0]) {
       await req.query(
-        'UPDATE dbo.clinics SET name=@name, specialty=@specialty, address=@address, phone=@phone, call_booking_phone=@callBookingPhone, opd_timing=@opdTiming, token_limit=@tokenLimit, online_token_enabled=@online WHERE id=@id'
+        'UPDATE dbo.clinics SET name=@name, specialty=@specialty, address=@address, phone=@phone, email=@email, call_booking_phone=@callBookingPhone, opd_timing=@opdTiming, token_limit=@tokenLimit, online_token_enabled=@online WHERE id=@id'
       );
     } else {
       await req.query(
-        'INSERT INTO dbo.clinics (id,name,specialty,address,phone,call_booking_phone,opd_timing,token_limit,online_token_enabled) VALUES (@id,@name,@specialty,@address,@phone,@callBookingPhone,@opdTiming,@tokenLimit,@online)'
+        'INSERT INTO dbo.clinics (id,name,specialty,address,phone,email,call_booking_phone,opd_timing,token_limit,online_token_enabled) VALUES (@id,@name,@specialty,@address,@phone,@email,@callBookingPhone,@opdTiming,@tokenLimit,@online)'
       );
     }
     this.invalidateSnapshotCache();
