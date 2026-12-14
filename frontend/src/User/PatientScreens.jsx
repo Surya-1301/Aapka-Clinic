@@ -340,7 +340,7 @@ export function TokenBookingScreen({ state, lang = 'en', onToggleLang, onBooked,
         </button>
       </form>
 
-      {settings.callBookingEnabled !== false && (selectedClinic?.callBookingPhone || settings.callBookingPhone || selectedClinic?.phone) && (
+      {false && settings.callBookingEnabled !== false && (selectedClinic?.callBookingPhone || settings.callBookingPhone || selectedClinic?.phone) && (
         <div className="mx-4 mt-4 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
