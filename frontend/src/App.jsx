@@ -410,8 +410,10 @@ export default function App() {
         </ClinicAppShell>
       ) : (
         <main
-          className={`min-h-screen bg-gradient-to-br from-slate-100 via-slate-50 to-emerald-50/40 p-0 sm:px-4 sm:py-8 ${
-            IS_PATIENT_APP ? 'pb-12 sm:pb-8' : ''
+          className={`min-h-screen p-0 sm:px-4 sm:py-8 ${
+            [1, 2, 3].includes(currentScreenId)
+              ? 'bg-white sm:bg-gradient-to-br sm:from-slate-100 sm:via-slate-50 sm:to-emerald-50/40'
+              : 'bg-gradient-to-br from-slate-100 via-slate-50 to-emerald-50/40'
           } ${
             currentScreenId === 12 ? 'flex items-center justify-center' : ''
           }`}
