@@ -142,18 +142,18 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
       setSavingClinicDetails(false);
     }
   }
-  const [clinicName, setClinicName] = useState(settings.clinicName);
+  const [clinicName, setClinicName] = useState(selectedClinic?.name || settings.clinicName);
   const [limit, setLimit] = useState(String(selectedClinic?.tokenLimit ?? settings.tokenLimit));
-  const [timing, setTiming] = useState(settings.opdTiming);
+  const [timing, setTiming] = useState(selectedClinic?.opdTiming || settings.opdTiming);
   const [editingRule, setEditingRule] = useState(false);
 
   useEffect(() => {
     if (!editingRule) {
-      setClinicName(settings.clinicName);
+      setClinicName(selectedClinic?.name || settings.clinicName);
       setLimit(String(selectedClinic?.tokenLimit ?? settings.tokenLimit));
-      setTiming(settings.opdTiming);
+      setTiming(selectedClinic?.opdTiming || settings.opdTiming);
     }
-  }, [settings.clinicName, settings.tokenLimit, settings.opdTiming, editingRule]);
+  }, [selectedClinic?.id, selectedClinic?.name, selectedClinic?.tokenLimit, selectedClinic?.opdTiming, settings.clinicName, settings.tokenLimit, settings.opdTiming, editingRule]);
 
   const [showAddDoc, setShowAddDoc] = useState(false);
   const [docName, setDocName] = useState('');
@@ -390,12 +390,22 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
 
   async function saveRules(e) {
     e.preventDefault();
+    const cleanName = clinicName.trim() || selectedClinic?.name || 'Aapka Clinic';
+    const nextLimit = Math.max(1, Number(limit) || 60);
+    const nextTiming = timing.trim() || selectedClinic?.opdTiming || '10-2 · 5-9';
     try {
       await updateSettings({
-        clinicName: clinicName.trim() || 'Aapka Clinic',
-        tokenLimit: Math.max(1, Number(limit) || 60),
-        opdTiming: timing.trim() || '10-2 · 5-9',
+        clinicName: cleanName,
+        tokenLimit: nextLimit,
+        opdTiming: nextTiming,
       });
+      if (selectedClinic?.id) {
+        await updateClinic(selectedClinic.id, {
+          name: cleanName,
+          tokenLimit: nextLimit,
+          opdTiming: nextTiming,
+        });
+      }
       setEditingRule(false);
       onNotify('Clinic rules updated.');
     } catch (err) {
@@ -853,7 +863,7 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
               className="flex cursor-pointer items-center justify-between py-4 hover:bg-slate-50"
             >
               <span className="text-sm font-semibold text-slate-800">OPD timing</span>
-              <span className="text-sm font-bold text-emerald-600">{settings.opdTiming}</span>
+              <span className="text-sm font-bold text-emerald-600">{selectedClinic?.opdTiming || settings.opdTiming}</span>
             </div>
           </>
         ) : (

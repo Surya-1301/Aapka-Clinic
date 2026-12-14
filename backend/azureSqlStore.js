@@ -413,6 +413,7 @@ export class AzureSqlStore {
       specialty: c.specialty,
       address: c.address,
       phone: c.phone,
+      callBookingPhone: c.call_booking_phone || '',
       opdTiming: c.opd_timing,
       tokenLimit: c.token_limit,
       onlineTokenEnabled: Boolean(c.online_token_enabled),
@@ -1025,9 +1026,26 @@ export class AzureSqlStore {
   async upsertClinic(clinic) {
     const pool = await this.getPool(this.getPrimaryShardId());
     const existing = await pool.request().input('id', sql.NVarChar(64), clinic.id).query('SELECT id FROM dbo.clinics WHERE id = @id');
-    const req = pool.request().input('id', sql.NVarChar(64), clinic.id).input('name', sql.NVarChar(200), clinic.name).input('specialty', sql.NVarChar(200), clinic.specialty).input('address', sql.NVarChar(500), clinic.address).input('phone', sql.NVarChar(32), clinic.phone).input('online', sql.Bit, clinic.onlineTokenEnabled ? 1 : 0);
-    if (existing.recordset[0]) await req.query('UPDATE dbo.clinics SET name=@name, specialty=@specialty, address=@address, phone=@phone, online_token_enabled=@online WHERE id=@id');
-    else await req.query('INSERT INTO dbo.clinics (id,name,specialty,address,phone,online_token_enabled) VALUES (@id,@name,@specialty,@address,@phone,@online)');
+    const req = pool
+      .request()
+      .input('id', sql.NVarChar(64), clinic.id)
+      .input('name', sql.NVarChar(200), clinic.name)
+      .input('specialty', sql.NVarChar(200), clinic.specialty || '')
+      .input('address', sql.NVarChar(500), clinic.address || '')
+      .input('phone', sql.NVarChar(32), clinic.phone || '')
+      .input('callBookingPhone', sql.NVarChar(32), clinic.callBookingPhone || '')
+      .input('opdTiming', sql.NVarChar(100), clinic.opdTiming || '10-2 · 5-9')
+      .input('tokenLimit', sql.Int, Math.max(1, Number(clinic.tokenLimit) || 60))
+      .input('online', sql.Bit, clinic.onlineTokenEnabled === false ? 0 : 1);
+    if (existing.recordset[0]) {
+      await req.query(
+        'UPDATE dbo.clinics SET name=@name, specialty=@specialty, address=@address, phone=@phone, call_booking_phone=@callBookingPhone, opd_timing=@opdTiming, token_limit=@tokenLimit, online_token_enabled=@online WHERE id=@id'
+      );
+    } else {
+      await req.query(
+        'INSERT INTO dbo.clinics (id,name,specialty,address,phone,call_booking_phone,opd_timing,token_limit,online_token_enabled) VALUES (@id,@name,@specialty,@address,@phone,@callBookingPhone,@opdTiming,@tokenLimit,@online)'
+      );
+    }
     this.invalidateSnapshotCache();
     return clinic;
   }
