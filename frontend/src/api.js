@@ -1,11 +1,4 @@
-const isLocalDevServer =
-  typeof window !== 'undefined' &&
-  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
-  ['3000', '3001', '5173'].includes(window.location.port);
-const API_BASE =
-  import.meta.env.DEV || isLocalDevServer
-    ? ''
-    : (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 const AUTH_TOKEN_KEY = 'aapka_clinic_auth_token';
 
 export function getApiUrl(path) {
