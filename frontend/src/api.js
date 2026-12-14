@@ -67,6 +67,14 @@ export async function updateToken(id, payload) {
   return parseJsonResponse(res, 'Token update failed');
 }
 
+export async function deleteToken(id) {
+  const res = await fetch(getApiUrl(`/api/tokens/${id}`), {
+    method: 'DELETE',
+  });
+  if (!res.ok) return parseJsonResponse(res, 'Failed to remove token');
+  return true;
+}
+
 export async function advanceDoctorQueue(doctorId, action = 'next') {
   const res = await fetch(getApiUrl('/api/doctor/next'), {
     method: 'POST',

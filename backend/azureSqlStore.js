@@ -926,6 +926,12 @@ export class AzureSqlStore {
     };
   }
 
+  async deleteToken(tokenId) {
+    const { pool } = await this.resolveTokenShard(tokenId);
+    await pool.request().input('id', sql.NVarChar(64), tokenId).query('DELETE FROM dbo.tokens WHERE id = @id');
+    this.invalidateSnapshotCache();
+  }
+
   async advanceDoctorQueue(doctorId, action = 'next') {
     const snapshot = await this.getSnapshot();
     const todayDoctorTokens = snapshot.tokens

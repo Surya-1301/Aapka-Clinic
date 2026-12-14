@@ -229,6 +229,13 @@ class ClinicStore {
     return token;
   }
 
+  deleteToken(tokenId) {
+    const idx = this.data.tokens.findIndex((t) => t.id === tokenId);
+    if (idx === -1) throw new Error('Token not found.');
+    this.data.tokens.splice(idx, 1);
+    this.save();
+  }
+
   advanceDoctorQueue(doctorId, action = 'next') {
     const todayDoctorTokens = this.data.tokens
       .filter((t) => t.day === 'today' && t.doctorId === doctorId && t.status !== 'CANCELLED')

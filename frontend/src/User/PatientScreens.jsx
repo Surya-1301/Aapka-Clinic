@@ -20,7 +20,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { bookToken, updateToken, sendPatientAiVoiceTurn } from '../api.js';
+import { bookToken, updateToken, deleteToken, sendPatientAiVoiceTurn } from '../api.js';
 import { getDayLabel, getStatusLabel } from '../displayText.js';
 
 function PatientPageHeader({ title, subtitle, lang = 'en', onToggleLang, children }) {
@@ -172,9 +172,20 @@ export function TokenBookingScreen({ state, lang = 'en', onToggleLang, onBooked,
     rec.maxAlternatives = 1;
     rec.onstart = () => setAiListening(true);
     rec.onend = () => setAiListening(false);
-    rec.onerror = () => {
+    rec.onerror = (event) => {
       setAiListening(false);
-      onNotify('Could not hear clearly. Try again or type below.');
+      const code = event?.error || '';
+      if (code === 'not-allowed' || code === 'service-not-allowed') {
+        onNotify('Microphone permission denied. Allow mic access or type below.');
+      } else if (code === 'network') {
+        onNotify('Voice recognition blocked by browser (e.g. Brave). Use Chrome/APK or type below.');
+      } else if (code === 'audio-capture') {
+        onNotify('No microphone found. Please type your reply below.');
+      } else if (code === 'no-speech') {
+        onNotify('No speech detected. Tap the mic and speak, or type below.');
+      } else {
+        onNotify('Could not hear clearly. Try again or type below.');
+      }
     };
     rec.onresult = (event) => {
       const transcript = event.results?.[0]?.[0]?.transcript || '';
@@ -677,9 +688,26 @@ export function TokenConfirmScreen({ state, lang = 'en', onToggleLang, activeTok
             </h3>
             <div className="mt-3 space-y-2">
               {[...state.tokens].reverse().map((item) => (
-                <div key={item.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
                   <span className="font-semibold text-slate-700">#{item.number} · {item.patientName}</span>
-                  <span className="text-slate-500">{item.status}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-slate-500">{item.status}</span>
+                    <button
+                      type="button"
+                      aria-label={`Remove token ${item.number}`}
+                      onClick={async () => {
+                        try {
+                          await deleteToken(item.id);
+                          onNotify?.(`Token #${item.number} removed.`);
+                        } catch (err) {
+                          onNotify?.(err.message);
+                        }
+                      }}
+                      className="rounded p-0.5 text-rose-500 transition hover:bg-rose-50 hover:text-rose-700"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

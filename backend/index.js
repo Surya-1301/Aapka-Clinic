@@ -624,6 +624,16 @@ app.patch('/api/tokens/:id', async (req, res) => {
   }
 });
 
+app.delete('/api/tokens/:id', async (req, res) => {
+  try {
+    await store.deleteToken(req.params.id);
+    await broadcastUpdate();
+    res.status(204).end();
+  } catch (err) {
+    res.status(404).json({ error: err.message });
+  }
+});
+
 // Doctor NEXT / Skip
 app.post('/api/doctor/next', requireAuth(['doctor', 'clinic_admin', 'owner']), async (req, res) => {
   try {
@@ -850,5 +860,5 @@ if (fs.existsSync(distDir)) {
 }
 
 app.listen(PORT, () => {
-  console.log(`Aapka Clinic backend running on http://localhost:${PORT}`);
+  console.log(`Aapka Clinic backend running on https://api.aapkaclinic.dpdns.org`);
 });
