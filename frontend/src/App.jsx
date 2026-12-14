@@ -286,7 +286,17 @@ export default function App() {
   const screenContent = (
     <>
       {currentScreenId === 13 && <PortalLandingScreen onNavigate={setActiveScreen} />}
-      {currentScreenId === 14 && <PrivacyTermsScreen onBack={() => (window.history.length > 1 ? window.history.back() : setActiveScreen(13))} />}
+      {currentScreenId === 14 && (
+        <PrivacyTermsScreen
+          onBack={() =>
+            IS_PATIENT_APP
+              ? setActiveScreen(1)
+              : window.history.length > 1
+                ? window.history.back()
+                : setActiveScreen(13)
+          }
+        />
+      )}
       {currentScreenId === 1 && (
         <TokenBookingScreen
           state={state}
@@ -437,7 +447,11 @@ export default function App() {
         </nav>
       )}
       {![9, 14].includes(currentScreenId) && (
-        <footer className={`py-4 text-center text-xs text-slate-400 ${isStaffPage && staffUser?.role !== 'owner' ? 'lg:pl-64' : ''}`}>
+        <footer
+          className={`py-4 text-center text-xs text-slate-400 ${
+            [1, 2, 3].includes(currentScreenId) ? 'pb-20 sm:pb-4' : ''
+          } ${isStaffPage && staffUser?.role !== 'owner' ? 'lg:pl-64' : ''}`}
+        >
           <button
             type="button"
             onClick={() => setActiveScreen(14)}

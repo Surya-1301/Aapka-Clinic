@@ -19,7 +19,7 @@ export const PUBLIC_SCREEN_IDS = [1, 2, 3, 13, 14];
 export const PATIENT_SCREEN_IDS = [1, 2, 3];
 
 export function getPatientScreenId(screenId) {
-  return PATIENT_SCREEN_IDS.includes(screenId) ? screenId : 1;
+  return [1, 2, 3, 14].includes(screenId) ? screenId : 1;
 }
 
 const ROLE_HOME_SCREEN_IDS = {

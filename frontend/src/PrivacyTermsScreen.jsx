@@ -9,7 +9,7 @@ const HIGHLIGHTS = [
 
 export default function PrivacyTermsScreen({ onBack }) {
   return (
-    <section className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-10">
+    <section className="mx-auto w-full max-w-4xl px-3 py-4 sm:px-6 sm:py-10">
       <button
         type="button"
         onClick={onBack}
@@ -32,7 +32,7 @@ export default function PrivacyTermsScreen({ onBack }) {
             Effective Date: December 2026 · Applicable to all Aapka Clinic portals &amp; workspaces
           </p>
 
-          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="mt-5 grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2 sm:grid-cols-4">
             {HIGHLIGHTS.map((item) => (
               <div
                 key={item.label}
@@ -150,7 +150,7 @@ export default function PrivacyTermsScreen({ onBack }) {
               </div>
               <p className="mt-1.5 text-xs leading-5 text-slate-600">
                 For DPDP data access, correction, consent withdrawal, or privacy grievances, please contact your clinic administrator or email{' '}
-                <a href="mailto:support@aapkaclinic.dpdns.org" className="font-semibold text-emerald-800 underline underline-offset-2">
+                <a href="mailto:support@aapkaclinic.dpdns.org" className="break-all font-semibold text-emerald-800 underline underline-offset-2">
                   support@aapkaclinic.dpdns.org
                 </a>.
               </p>
