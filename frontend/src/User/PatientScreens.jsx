@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { getT } from '../i18n.js';
 import {
   Stethoscope,
@@ -13,8 +14,13 @@ import {
   Clock,
   MapPin,
   Phone,
+  Mic,
+  MicOff,
+  Send,
+  Sparkles,
+  X,
 } from 'lucide-react';
-import { bookToken, updateToken } from '../api.js';
+import { bookToken, updateToken, sendPatientAiVoiceTurn } from '../api.js';
 import { getDayLabel, getStatusLabel } from '../displayText.js';
 
 function PatientPageHeader({ title, subtitle, lang = 'en', onToggleLang, children }) {
@@ -71,11 +77,125 @@ export function TokenBookingScreen({ state, lang = 'en', onToggleLang, onBooked,
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  // In-app "Talk to AI" voice booking assistant
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiCallSid, setAiCallSid] = useState('');
+  const [aiMessages, setAiMessages] = useState([]);
+  const [aiThinking, setAiThinking] = useState(false);
+  const [aiListening, setAiListening] = useState(false);
+  const [aiTextInput, setAiTextInput] = useState('');
+  const recognitionRef = useRef(null);
+
+  function speakAiReply(text, replyLang = lang) {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window) || !text) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = replyLang === 'hi' || replyLang === 'hi-IN' ? 'hi-IN' : 'en-IN';
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // Ignore speech synthesis errors on unsupported devices
+    }
+  }
+
+  function stopAiAssistant() {
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      // ignore
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setAiListening(false);
+    setAiOpen(false);
+  }
+
+  async function sendAiMessage(userText, activeCallSid = aiCallSid) {
+    if (!selectedClinic || aiThinking) return;
+    const trimmed = String(userText || '').trim();
+    if (trimmed) {
+      setAiMessages((prev) => [...prev, { role: 'user', text: trimmed }]);
+    }
+    setAiThinking(true);
+    try {
+      const res = await sendPatientAiVoiceTurn({
+        callSid: activeCallSid,
+        message: trimmed,
+        clinicId: selectedClinic.id,
+        doctorId: effectiveDoctorId,
+        lang,
+      });
+      setAiMessages((prev) => [...prev, { role: 'ai', text: res.reply }]);
+      speakAiReply(res.reply, res.language || lang);
+      if (res.booked && res.token) {
+        onNotify(`Token #${res.token.number} booked via AI Voice!`);
+        setTimeout(() => {
+          setAiOpen(false);
+          onBooked(res.token);
+        }, 1800);
+      }
+    } catch (err) {
+      setAiMessages((prev) => [...prev, { role: 'ai', text: err.message }]);
+    } finally {
+      setAiThinking(false);
+    }
+  }
+
+  async function startAiAssistant() {
+    if (!selectedClinic || isClosed) return;
+    const newSid = `web-${Date.now()}`;
+    setAiCallSid(newSid);
+    setAiMessages([]);
+    setAiTextInput('');
+    setAiOpen(true);
+    await sendAiMessage('', newSid);
+  }
+
+  function toggleAiMic() {
+    const SpeechRec = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+    if (!SpeechRec) {
+      onNotify('Voice mic not supported in this browser. Type your reply below.');
+      return;
+    }
+    if (aiListening) {
+      try { recognitionRef.current?.stop(); } catch { /* ignore */ }
+      setAiListening(false);
+      return;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    const rec = new SpeechRec();
+    rec.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onstart = () => setAiListening(true);
+    rec.onend = () => setAiListening(false);
+    rec.onerror = () => {
+      setAiListening(false);
+      onNotify('Could not hear clearly. Try again or type below.');
+    };
+    rec.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript || '';
+      if (transcript.trim()) {
+        sendAiMessage(transcript);
+      }
+    };
+    recognitionRef.current = rec;
+    rec.start();
+  }
+
   const dayCount = tokens.filter((t) => t.day === day && t.status !== 'CANCELLED').length;
   const clinicLimit = selectedClinic?.tokenLimit ?? settings.tokenLimit;
   const clinicOnlineEnabled = selectedClinic?.onlineTokenEnabled ?? settings.onlineTokenEnabled;
   const limitReached = dayCount >= clinicLimit;
   const isClosed = !clinicOnlineEnabled || limitReached;
+  const showTalkToAi =
+    !isClosed &&
+    (import.meta.env.DEV ||
+      import.meta.env.VITE_APP_MODE === 'patient' ||
+      Capacitor.isNativePlatform());
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -339,6 +459,108 @@ export function TokenBookingScreen({ state, lang = 'en', onToggleLang, onBooked,
           {loading ? 'BOOKING...' : 'BOOK TOKEN'}
         </button>
       </form>
+
+      {/* Bridge-free In-App Talk to AI Voice Booking (localhost dev + native patient APK only) */}
+      {showTalkToAi && (
+        <div className="mx-4 mt-4 rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50/70 p-4">
+          {!aiOpen ? (
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 text-xs font-bold text-emerald-950">
+                  <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+                  {tr.talkToAiTitle}
+                </p>
+                <p className="mt-0.5 text-[11px] leading-4 text-emerald-800/85">{tr.talkToAiDesc}</p>
+              </div>
+              <button
+                type="button"
+                onClick={startAiAssistant}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700"
+              >
+                <Mic className="h-3.5 w-3.5" />
+                {tr.talkToAiStart}
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-950">
+                  <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+                  {tr.talkToAiTitle}
+                </span>
+                <button
+                  type="button"
+                  onClick={stopAiAssistant}
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-white/70"
+                >
+                  <X className="h-3.5 w-3.5" /> {tr.talkToAiStop}
+                </button>
+              </div>
+
+              <div className="max-h-44 space-y-2 overflow-y-auto rounded-xl border border-emerald-200/70 bg-white/80 p-2.5">
+                {aiMessages.map((msg, idx) => (
+                  <div
+                    key={idx}
+                    className={`rounded-xl px-3 py-2 text-xs leading-4 ${
+                      msg.role === 'user'
+                        ? 'ml-6 bg-emerald-600 text-white'
+                        : 'mr-6 bg-slate-100 text-slate-800'
+                    }`}
+                  >
+                    {msg.text}
+                  </div>
+                ))}
+                {aiThinking && (
+                  <p className="text-[11px] font-medium text-emerald-700">{tr.talkToAiThinking}</p>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={toggleAiMic}
+                  disabled={aiThinking}
+                  className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold text-white transition ${
+                    aiListening
+                      ? 'animate-pulse bg-rose-600 hover:bg-rose-700'
+                      : 'bg-emerald-600 hover:bg-emerald-700'
+                  } disabled:opacity-60`}
+                >
+                  {aiListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                  {aiListening ? tr.talkToAiListening : tr.talkToAiTapMic}
+                </button>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!aiTextInput.trim()) return;
+                  const text = aiTextInput;
+                  setAiTextInput('');
+                  sendAiMessage(text);
+                }}
+                className="flex items-center gap-1.5"
+              >
+                <input
+                  type="text"
+                  value={aiTextInput}
+                  onChange={(e) => setAiTextInput(e.target.value)}
+                  placeholder={tr.talkToAiPlaceholder}
+                  disabled={aiThinking}
+                  className="min-w-0 flex-1 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={aiThinking || !aiTextInput.trim()}
+                  className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                </button>
+              </form>
+            </div>
+          )}
+        </div>
+      )}
 
       {false && settings.callBookingEnabled !== false && (selectedClinic?.callBookingPhone || settings.callBookingPhone || selectedClinic?.phone) && (
         <div className="mx-4 mt-4 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4">

@@ -514,6 +514,57 @@ app.all('/api/webhooks/exotel-booking', async (req, res) => {
   }
 });
 
+// Public In-App Patient AI Voice endpoint (no telecom bridge needed)
+app.post('/api/ai-voice/patient', async (req, res) => {
+  try {
+    const { callSid = `web-${Date.now()}`, message = '', clinicId = '', doctorId = '', lang = 'en' } = req.body || {};
+    const snapshot = await store.getSnapshot();
+    const clinic = snapshot.clinics?.find((c) => c.id === clinicId) || snapshot.clinics?.[0];
+    if (!clinic) {
+      return res.status(400).json({ error: 'No active clinic available for booking.' });
+    }
+    const clinicDoctors = (snapshot.doctors || []).filter((d) => d.clinicId === clinic.id && d.active !== false);
+    if (clinicDoctors.length === 0) {
+      return res.status(400).json({ error: 'No active doctors available for this clinic.' });
+    }
+
+    const turn = await processAiVoiceTurn({
+      callSid,
+      userInput: message,
+      clinicName: clinic.name || snapshot.settings?.clinicName || 'Aapka Clinic',
+      doctors: clinicDoctors,
+    });
+
+    if (turn.readyToBook) {
+      const target = resolveCallBookingTarget({
+        clinics: snapshot.clinics || [],
+        doctors: clinicDoctors,
+        clinicId: clinic.id,
+        doctorId,
+        doctorName: turn.collected.doctorName,
+      });
+      const chosenDoctor = target.doctor || clinicDoctors[0];
+      const token = await store.bookToken({
+        name: turn.collected.patientName,
+        phone: turn.collected.phone,
+        doctorId: chosenDoctor.id,
+        clinicId: clinic.id,
+        day: turn.collected.day || 'today',
+        source: 'online',
+      });
+      clearCallSession(callSid);
+      await broadcastUpdate();
+      const replyObj = buildCallBookingReply({ token, clinic, doctor: chosenDoctor });
+      const spoken = lang === 'hi' || turn.language === 'hi-IN' ? replyObj.spokenReplyHi : replyObj.spokenReplyEn;
+      return res.json({ ...turn, booked: true, token, reply: spoken });
+    }
+
+    return res.json({ ...turn, booked: false });
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
 // Staff-authenticated JSON test endpoint for the Own AI Voice Agent
 app.post('/api/ai-voice/test', requireAuth(['reception', 'doctor', 'clinic_admin', 'owner']), async (req, res) => {
   try {
