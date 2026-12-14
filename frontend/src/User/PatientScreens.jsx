@@ -87,11 +87,21 @@ export function TokenBookingScreen({ state, lang = 'en', onToggleLang, onBooked,
   const recognitionRef = useRef(null);
 
   function speakAiReply(text, replyLang = lang) {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window) || !text) return;
+    if (typeof window === 'undefined' || !text) return;
+    const langTag = replyLang === 'hi' || replyLang === 'hi-IN' ? 'hi-IN' : 'en-IN';
+    if (window.AapkaNativeVoice?.isAvailable?.()) {
+      try {
+        window.AapkaNativeVoice.speak(text, langTag);
+        return;
+      } catch {
+        // fall through to web speechSynthesis
+      }
+    }
+    if (!('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = replyLang === 'hi' || replyLang === 'hi-IN' ? 'hi-IN' : 'en-IN';
+      utter.lang = langTag;
       window.speechSynthesis.speak(utter);
     } catch {
       // Ignore speech synthesis errors on unsupported devices
@@ -104,8 +114,11 @@ export function TokenBookingScreen({ state, lang = 'en', onToggleLang, onBooked,
     } catch {
       // ignore
     }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
+    if (typeof window !== 'undefined') {
+      window.AapkaNativeVoice?.stopSpeaking?.();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
     }
     setAiListening(false);
     setAiOpen(false);
@@ -153,6 +166,25 @@ export function TokenBookingScreen({ state, lang = 'en', onToggleLang, onBooked,
   }
 
   function toggleAiMic() {
+    if (typeof window !== 'undefined' && window.AapkaNativeVoice?.isAvailable?.()) {
+      window.AapkaNativeVoice.stopSpeaking?.();
+      setAiListening(true);
+      window.__onNativeVoiceResult = (transcript) => {
+        setAiListening(false);
+        if (transcript && transcript.trim()) {
+          sendAiMessage(transcript, aiCallSid);
+        } else {
+          onNotify('No speech detected. Tap the mic and speak, or type below.');
+        }
+      };
+      window.__onNativeVoiceError = (msg) => {
+        setAiListening(false);
+        onNotify(msg || 'Could not hear clearly. Try again or type below.');
+      };
+      window.AapkaNativeVoice.startListening(lang === 'hi' ? 'hi-IN' : 'en-IN');
+      return;
+    }
+
     const SpeechRec = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
     if (!SpeechRec) {
       onNotify('Voice mic not supported in this browser. Type your reply below.');
@@ -237,7 +269,7 @@ export function TokenBookingScreen({ state, lang = 'en', onToggleLang, onBooked,
 
   if (!selectedClinic) {
     return (
-      <div className="min-h-screen w-full bg-slate-50 sm:mx-auto sm:min-h-0 sm:max-w-lg sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
+      <div className="min-h-screen w-full bg-white sm:mx-auto sm:min-h-0 sm:max-w-lg sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
         {/* Header */}
         <header className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-emerald-950 to-emerald-700 px-5 pb-7 pt-7 text-white shadow-sm">
           <div className="pointer-events-none absolute -right-12 -top-14 h-36 w-36 rounded-full bg-emerald-400/15 blur-2xl" />

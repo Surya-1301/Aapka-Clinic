@@ -449,7 +449,7 @@ export default function App() {
       {![9, 14].includes(currentScreenId) && (
         <footer
           className={`py-4 text-center text-xs text-slate-400 ${
-            [1, 2, 3].includes(currentScreenId) ? 'pb-20 sm:pb-4' : ''
+            [1, 2, 3].includes(currentScreenId) ? 'bg-white pb-20 sm:bg-transparent sm:pb-4' : ''
           } ${isStaffPage && staffUser?.role !== 'owner' ? 'lg:pl-64' : ''}`}
         >
           <button
