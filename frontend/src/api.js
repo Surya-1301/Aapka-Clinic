@@ -208,3 +208,19 @@ export async function updateStaffAccount(staffId, payload) {
   });
   return parseJsonResponse(res, 'Failed to update staff account');
 }
+
+export async function simulateCallBooking(payload) {
+  const res = await fetch(getApiUrl('/api/call-bookings/simulate'), {
+    method: 'POST',
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(payload),
+  });
+  return parseJsonResponse(res, 'Call booking simulation failed');
+}
+
+export async function fetchCallBookings() {
+  const res = await fetch(getApiUrl('/api/call-bookings'), {
+    headers: authHeaders(),
+  });
+  return parseJsonResponse(res, 'Failed to load call bookings');
+}

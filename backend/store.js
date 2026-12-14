@@ -14,6 +14,9 @@ function createInitialData() {
     settings: {
       clinicName: 'Aapka Clinic',
       onlineTokenEnabled: true,
+      callBookingEnabled: true,
+      callBookingPhone: '',
+      callBookingWebhookSecret: '',
       tokenLimit: 60,
       opdTiming: '10-2 · 5-9',
     },
@@ -31,6 +34,7 @@ function createInitialData() {
     ],
     patients: [],
     tokens: [],
+    callBookings: [],
     weeklyStats: [],
   };
 }
@@ -53,6 +57,13 @@ class ClinicStore {
         if (!Array.isArray(parsed.clinics)) {
           parsed.clinics = initial.clinics;
         }
+        if (!Array.isArray(parsed.callBookings)) {
+          parsed.callBookings = [];
+        }
+        parsed.settings = {
+          ...initial.settings,
+          ...(parsed.settings || {}),
+        };
         if (Array.isArray(parsed.staff)) {
           parsed.staff = parsed.staff.map((s) => {
             const fallback = initial.staff.find((item) => item.id === s.id);
@@ -103,6 +114,7 @@ class ClinicStore {
       doctors: this.data.doctors,
       tokens: this.data.tokens,
       patients: this.data.patients,
+      callBookings: (this.data.callBookings || []).slice(0, 50),
       currentToken,
       upcomingTokens,
       todayTotal: todayTokens.length,
@@ -155,6 +167,9 @@ class ClinicStore {
   bookToken({ name, phone, doctorId, clinicId, day = 'today', source = 'online' }) {
     if (source === 'online' && !this.data.settings.onlineTokenEnabled) {
       throw new Error('Online token booking is currently closed. Please contact the clinic reception.');
+    }
+    if (source === 'call' && this.data.settings.callBookingEnabled === false) {
+      throw new Error('Phone call token booking is currently disabled.');
     }
 
     const dayTokens = this.data.tokens.filter((t) => t.day === day && t.status !== 'CANCELLED');
@@ -258,6 +273,15 @@ class ClinicStore {
     const next = { ...this.data.settings };
     if (typeof updates.onlineTokenEnabled === 'boolean') {
       next.onlineTokenEnabled = updates.onlineTokenEnabled;
+    }
+    if (typeof updates.callBookingEnabled === 'boolean') {
+      next.callBookingEnabled = updates.callBookingEnabled;
+    }
+    if (typeof updates.callBookingPhone === 'string') {
+      next.callBookingPhone = updates.callBookingPhone.trim();
+    }
+    if (typeof updates.callBookingWebhookSecret === 'string') {
+      next.callBookingWebhookSecret = updates.callBookingWebhookSecret.trim();
     }
     if (updates.tokenLimit !== undefined) {
       const parsed = Number(updates.tokenLimit);
@@ -468,6 +492,35 @@ class ClinicStore {
     return safe;
   }
 
+  recordCallBooking(entry) {
+    if (!Array.isArray(this.data.callBookings)) {
+      this.data.callBookings = [];
+    }
+    const record = {
+      id: `call-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      clinicId: entry.clinicId || '',
+      doctorId: entry.doctorId || '',
+      tokenId: entry.tokenId || null,
+      tokenNumber: entry.tokenNumber ?? null,
+      patientName: entry.patientName || '',
+      callerPhone: entry.callerPhone || '',
+      provider: entry.provider || 'webhook',
+      externalCallId: entry.externalCallId || '',
+      transcript: entry.transcript || '',
+      status: entry.status || 'BOOKED',
+      errorMessage: entry.errorMessage || '',
+      createdAt: entry.createdAt || new Date().toISOString(),
+    };
+    this.data.callBookings.unshift(record);
+    this.data.callBookings = this.data.callBookings.slice(0, 100);
+    this.save();
+    return record;
+  }
+
+  listCallBookings(limit = 50) {
+    return (this.data.callBookings || []).slice(0, limit);
+  }
+
   getStorageMetrics() {
     return [
       {
@@ -481,4 +534,5 @@ class ClinicStore {
   }
 }
 
+export { ClinicStore };
 export const store = isAzureSqlConfigured() ? new AzureSqlStore() : new ClinicStore();

@@ -58,6 +58,9 @@ export const TRANSLATIONS = {
     voiceOn: 'Voice on',
     voiceOff: 'Voice off',
     opd: 'OPD',
+    callToBookTitle: 'Prefer to book by phone?',
+    callToBookDesc: 'Call our automated voice booking line to reserve a token without filling out the form.',
+    callNow: 'Call to Book',
   },
   hi: {
     navBook: 'टोकन बुक करें',
@@ -98,6 +101,9 @@ export const TRANSLATIONS = {
     voiceOn: 'आवाज़ चालू',
     voiceOff: 'आवाज़ बंद',
     opd: 'ओपीडी',
+    callToBookTitle: 'फ़ोन कॉल से टोकन बुक करें',
+    callToBookDesc: 'फॉर्म भरे बिना टोकन बुक करने के लिए हमारी ऑटोमेटेड वॉइस बुकिंग लाइन पर कॉल करें।',
+    callNow: 'कॉल करके बुक करें',
   },
 };
 

@@ -13,6 +13,8 @@ import {
   Lock,
   Pencil,
   User,
+  Phone,
+  Copy,
 } from 'lucide-react';
 import {
   updateSettings,
@@ -27,6 +29,8 @@ import {
   updateStaffAccount,
   resetStaffPassword,
   deleteStaffAccount,
+  simulateCallBooking,
+  getApiUrl,
 } from '../api.js';
 import { getStatusLabel } from '../displayText.js';
 
@@ -44,6 +48,7 @@ export function DailyReportScreen({ state, onNotify, clinicName }) {
   const waitingCount = todayTokens.filter((t) => t.status === 'WAITING').length;
   const onlineCount = todayTokens.filter((t) => t.source === 'online').length;
   const walkinCount = todayTokens.filter((t) => t.source === 'walk-in').length;
+  const callCount = todayTokens.filter((t) => t.source === 'call').length;
   const avgDocMins = state.doctors[0]?.avgConsultMins || 5;
   const avgWaitMins = waitingCount > 0 ? Math.max(avgDocMins, Math.round((waitingCount * avgDocMins) / 2)) : avgDocMins;
 
@@ -93,10 +98,11 @@ export function DailyReportScreen({ state, onNotify, clinicName }) {
           </div>
         </div>
 
-        {/* Online vs Walk-in Pill */}
-        <div className="mt-3 grid grid-cols-3 gap-1 divide-x divide-slate-200 rounded-xl bg-slate-50 px-1 py-3 text-center text-[11px] font-semibold text-slate-600">
+        {/* Online vs Walk-in vs Call Pill */}
+        <div className="mt-3 grid grid-cols-4 gap-1 divide-x divide-slate-200 rounded-xl bg-slate-50 px-1 py-3 text-center text-[11px] font-semibold text-slate-600">
           <span>Online: {onlineCount}</span>
           <span>Walk-in: {walkinCount}</span>
+          <span>Call: {callCount}</span>
           <span>Waiting: {waitingCount}</span>
         </div>
 
@@ -153,6 +159,85 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
   const [docName, setDocName] = useState('');
   const [docOpd, setDocOpd] = useState('');
   const [docTime, setDocTime] = useState('10 AM – 2 PM');
+
+  // Call / IVR Booking config & simulator state
+  const [showCallConfig, setShowCallConfig] = useState(false);
+  const [callPhone, setCallPhone] = useState(settings.callBookingPhone || '');
+  const [callSecret, setCallSecret] = useState(settings.callBookingWebhookSecret || '');
+  const [savingCallConfig, setSavingCallConfig] = useState(false);
+  const [simName, setSimName] = useState('');
+  const [simPhone, setSimPhone] = useState('');
+  const [simDoctorId, setSimDoctorId] = useState(doctors[0]?.id || '');
+  const [simDay, setSimDay] = useState('today');
+  const [simTranscript, setSimTranscript] = useState('');
+  const [simRunning, setSimRunning] = useState(false);
+  const [simResult, setSimResult] = useState(null);
+
+  useEffect(() => {
+    setCallPhone(selectedClinic?.callBookingPhone || settings.callBookingPhone || '');
+    setCallSecret(settings.callBookingWebhookSecret || '');
+  }, [selectedClinic?.callBookingPhone, settings.callBookingPhone, settings.callBookingWebhookSecret]);
+
+  useEffect(() => {
+    if (!simDoctorId && doctors[0]?.id) {
+      setSimDoctorId(doctors[0].id);
+    }
+  }, [doctors, simDoctorId]);
+
+  async function toggleCallBooking() {
+    try {
+      const nextVal = settings.callBookingEnabled === false;
+      await updateSettings({ callBookingEnabled: nextVal });
+      onNotify(`Call / IVR booking ${nextVal ? 'enabled' : 'disabled'}.`);
+    } catch (err) {
+      onNotify(err.message);
+    }
+  }
+
+  async function handleSaveCallConfig(e) {
+    e.preventDefault();
+    setSavingCallConfig(true);
+    try {
+      await updateSettings({
+        callBookingPhone: callPhone,
+        callBookingWebhookSecret: callSecret,
+      });
+      if (selectedClinic?.id) {
+        await updateClinic(selectedClinic.id, { callBookingPhone: callPhone });
+      }
+      onNotify('Call booking settings saved.');
+    } catch (err) {
+      onNotify(err.message);
+    } finally {
+      setSavingCallConfig(false);
+    }
+  }
+
+  async function handleSimulateCall(e) {
+    e.preventDefault();
+    if (!simPhone.trim()) return onNotify('Enter a caller phone number to simulate.');
+    setSimRunning(true);
+    setSimResult(null);
+    try {
+      const res = await simulateCallBooking({
+        patientName: simName.trim() || undefined,
+        callerPhone: simPhone.trim(),
+        clinicId: selectedClinic?.id || undefined,
+        doctorId: simDoctorId || undefined,
+        day: simDay,
+        transcript: simTranscript.trim() || 'Simulated AI voice call booking',
+      });
+      setSimResult(res);
+      setSimName('');
+      setSimPhone('');
+      setSimTranscript('');
+      onNotify(`Call booking simulated: Token #${res.token?.number} created.`);
+    } catch (err) {
+      onNotify(err.message);
+    } finally {
+      setSimRunning(false);
+    }
+  }
   const [docMins, setDocMins] = useState('5');
   const [editingDocId, setEditingDocId] = useState(null);
   const [editDocName, setEditDocName] = useState('');
@@ -568,6 +653,187 @@ export function SettingsScreen({ state, staffUser, selectedClinicId, onNotify, o
               }`}
             />
           </button>
+        </div>
+
+        {/* AI Voice / IVR Call Booking */}
+        <div className="py-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
+                <Phone className="h-4 w-4 text-indigo-600" />
+                Call / IVR booking
+              </span>
+              <p className="mt-0.5 text-xs text-slate-500">
+                AI voice &amp; phone call token booking.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowCallConfig((prev) => !prev)}
+                className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                {showCallConfig ? 'Hide' : 'Configure'}
+              </button>
+              <button
+                type="button"
+                onClick={toggleCallBooking}
+                className={`relative h-7 w-12 rounded-full transition ${
+                  settings.callBookingEnabled !== false ? 'bg-indigo-600' : 'bg-slate-300'
+                }`}
+              >
+                <span
+                  className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${
+                    settings.callBookingEnabled !== false ? 'left-6' : 'left-1'
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
+
+          {showCallConfig && (
+            <div className="mt-3 space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+              <form onSubmit={handleSaveCallConfig} className="grid gap-2.5 sm:grid-cols-2">
+                <div>
+                  <label className="text-[11px] font-bold text-slate-500">BOOKING PHONE NUMBER</label>
+                  <input
+                    type="tel"
+                    value={callPhone}
+                    onChange={(e) => setCallPhone(e.target.value)}
+                    placeholder="+91 98765 43210"
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs sm:text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-slate-500">WEBHOOK SECRET (OPTIONAL)</label>
+                  <input
+                    type="text"
+                    value={callSecret}
+                    onChange={(e) => setCallSecret(e.target.value)}
+                    placeholder="x-webhook-secret"
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs sm:text-sm"
+                  />
+                </div>
+                <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2">
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">AI Voice Webhook (Twilio)</p>
+                    <p className="truncate font-mono text-[11px] text-emerald-950">
+                      {/^https?:\/\//i.test(getApiUrl('/api/webhooks/ai-voice'))
+                        ? getApiUrl('/api/webhooks/ai-voice')
+                        : `${typeof window !== 'undefined' ? window.location.origin : ''}${getApiUrl('/api/webhooks/ai-voice')}`}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const p = getApiUrl('/api/webhooks/ai-voice');
+                      const url = /^https?:\/\//i.test(p) ? p : `${window.location.origin}${p}`;
+                      navigator.clipboard?.writeText(url);
+                      onNotify('AI Voice Webhook URL copied.');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
+                  >
+                    <Copy className="h-3 w-3" /> Copy
+                  </button>
+                </div>
+                <div className="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-[11px] text-amber-950">
+                  <p className="font-bold">Normal SIM Forwarding ({callPhone || '+91 ...'})</p>
+                  <p className="mt-0.5 text-amber-900">
+                    Dial <span className="font-mono font-semibold">*21*&lt;VirtualNo&gt;#</span> (all calls) or
+                    <span className="ml-1 font-mono font-semibold">*61*&lt;VirtualNo&gt;#</span> (unanswered). Off: <span className="font-mono font-semibold">##21#</span> / <span className="font-mono font-semibold">##61#</span>.
+                  </p>
+                </div>
+                <button
+                  type="submit"
+                  disabled={savingCallConfig}
+                  className="sm:col-span-2 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-60"
+                >
+                  {savingCallConfig ? 'Saving…' : 'Save Call Booking Settings'}
+                </button>
+              </form>
+
+              <form onSubmit={handleSimulateCall} className="space-y-2.5 border-t border-slate-200 pt-3">
+                <p className="text-xs font-bold text-slate-700">Test Call Booking Simulator</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    value={simName}
+                    onChange={(e) => setSimName(e.target.value)}
+                    placeholder="Caller name (optional)"
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs"
+                  />
+                  <input
+                    type="tel"
+                    value={simPhone}
+                    onChange={(e) => setSimPhone(e.target.value)}
+                    placeholder="Caller phone (e.g. 9876543210)"
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs"
+                  />
+                  <select
+                    value={simDoctorId}
+                    onChange={(e) => setSimDoctorId(e.target.value)}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs"
+                  >
+                    {doctors.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name} ({d.opdName})
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={simDay}
+                    onChange={(e) => setSimDay(e.target.value)}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs"
+                  >
+                    <option value="today">Today</option>
+                    <option value="tomorrow">Tomorrow</option>
+                  </select>
+                </div>
+                <input
+                  type="text"
+                  value={simTranscript}
+                  onChange={(e) => setSimTranscript(e.target.value)}
+                  placeholder="Call transcript / note (optional)"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={simRunning}
+                  className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-60"
+                >
+                  {simRunning ? 'Simulating…' : 'Simulate Incoming Call Booking'}
+                </button>
+                {simResult?.token && (
+                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-xs text-emerald-900">
+                    <p className="font-bold">Booked Token #{simResult.token.number} ({simResult.token.patientName})</p>
+                    <p className="mt-1 text-[11px] text-emerald-800">EN: {simResult.spokenReplyEn}</p>
+                    <p className="mt-0.5 text-[11px] text-emerald-800">HI: {simResult.spokenReplyHi}</p>
+                  </div>
+                )}
+              </form>
+
+              {(state.callBookings || []).length > 0 && (
+                <div className="border-t border-slate-200 pt-3">
+                  <p className="mb-2 text-xs font-bold text-slate-700">Recent Call Bookings</p>
+                  <div className="max-h-40 space-y-1.5 overflow-y-auto">
+                    {(state.callBookings || []).slice(0, 8).map((cb) => (
+                      <div key={cb.id} className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 text-[11px] border border-slate-200">
+                        <div className="min-w-0">
+                          <span className="font-semibold text-slate-800">
+                            {cb.tokenNumber ? `#${cb.tokenNumber} · ` : ''}{cb.patientName || cb.callerPhone}
+                          </span>
+                          <span className="ml-1.5 text-slate-400">({cb.callerPhone}) · {cb.provider}</span>
+                        </div>
+                        <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${cb.status === 'BOOKED' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                          {cb.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Token Limit & OPD Timing */}

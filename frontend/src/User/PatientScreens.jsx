@@ -12,6 +12,7 @@ import {
   Building2,
   Clock,
   MapPin,
+  Phone,
 } from 'lucide-react';
 import { bookToken, updateToken } from '../api.js';
 import { getDayLabel, getStatusLabel } from '../displayText.js';
@@ -338,6 +339,27 @@ export function TokenBookingScreen({ state, lang = 'en', onToggleLang, onBooked,
           {loading ? 'BOOKING...' : 'BOOK TOKEN'}
         </button>
       </form>
+
+      {settings.callBookingEnabled !== false && (selectedClinic?.callBookingPhone || settings.callBookingPhone || selectedClinic?.phone) && (
+        <div className="mx-4 mt-4 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-indigo-950">{tr.callToBookTitle}</p>
+              <p className="mt-0.5 text-[11px] leading-4 text-indigo-800/80">{tr.callToBookDesc}</p>
+            </div>
+            <a
+              href={`tel:${String(selectedClinic?.callBookingPhone || settings.callBookingPhone || selectedClinic?.phone).replace(/\s+/g, '')}`}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700"
+            >
+              <Phone className="h-3.5 w-3.5" />
+              {tr.callNow}
+            </a>
+          </div>
+          <p className="mt-2 text-[11px] font-semibold text-indigo-700">
+            {selectedClinic?.callBookingPhone || settings.callBookingPhone || selectedClinic?.phone}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

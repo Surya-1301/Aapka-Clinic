@@ -192,8 +192,14 @@ export function TodayQueueScreen({ state, onNotify }) {
                     <span className="text-sm font-semibold text-slate-900">
                       {token.patientName}
                     </span>
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
-                      {token.source === 'walk-in' ? 'Walk-in' : 'Online'}
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                        token.source === 'call'
+                          ? 'bg-indigo-50 text-indigo-700'
+                          : 'bg-slate-100 text-slate-500'
+                      }`}
+                    >
+                      {token.source === 'walk-in' ? 'Walk-in' : token.source === 'call' ? 'Call / IVR' : 'Online'}
                     </span>
                     {token.arrived && (
                       <span className="inline-flex items-center gap-0.5 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">

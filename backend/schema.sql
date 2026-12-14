@@ -95,3 +95,31 @@ CREATE TABLE dbo.shard_directory (
 -- Persist clinic membership for newly created staff accounts.
 IF COL_LENGTH('dbo.staff', 'clinic_id') IS NULL
 ALTER TABLE dbo.staff ADD clinic_id NVARCHAR(64) NULL;
+
+-- Call / IVR booking configuration on settings
+IF COL_LENGTH('dbo.settings', 'call_booking_enabled') IS NULL
+ALTER TABLE dbo.settings ADD call_booking_enabled BIT NOT NULL DEFAULT 1;
+
+IF COL_LENGTH('dbo.settings', 'call_booking_phone') IS NULL
+ALTER TABLE dbo.settings ADD call_booking_phone NVARCHAR(32) NULL;
+
+IF COL_LENGTH('dbo.settings', 'call_booking_webhook_secret') IS NULL
+ALTER TABLE dbo.settings ADD call_booking_webhook_secret NVARCHAR(128) NULL;
+
+-- Call / IVR booking log
+IF OBJECT_ID('dbo.call_bookings', 'U') IS NULL
+CREATE TABLE dbo.call_bookings (
+  id NVARCHAR(64) NOT NULL PRIMARY KEY,
+  clinic_id NVARCHAR(64) NULL,
+  doctor_id NVARCHAR(64) NULL,
+  token_id NVARCHAR(64) NULL,
+  token_number INT NULL,
+  patient_name NVARCHAR(200) NULL,
+  caller_phone NVARCHAR(32) NOT NULL,
+  provider NVARCHAR(32) NOT NULL DEFAULT 'webhook',
+  external_call_id NVARCHAR(128) NULL,
+  transcript NVARCHAR(MAX) NULL,
+  status NVARCHAR(32) NOT NULL,
+  error_message NVARCHAR(500) NULL,
+  created_at DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);

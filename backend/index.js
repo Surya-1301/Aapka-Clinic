@@ -10,6 +10,20 @@ import {
   verifyAuthToken,
   verifyPassword,
 } from './auth.js';
+import {
+  buildCallBookingReply,
+  buildTwilioErrorXml,
+  buildTwilioGatherNameXml,
+  buildTwilioGatherPhoneXml,
+  normalizeCallPhone,
+  parseCallBookingPayload,
+  resolveCallBookingTarget,
+} from './callBooking.js';
+import {
+  buildAiGatherTwiml,
+  clearCallSession,
+  processAiVoiceTurn,
+} from './aiVoiceAgent.js';
 
 const loginRateLimiter = createLoginRateLimiter({ windowMs: 15 * 60 * 1000, maxAttempts: 5 });
 
@@ -38,6 +52,7 @@ const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
 
 app.delete('/api/clinics/:id', requireAuth(['owner']), async (req, res) => {
   try { await store.deleteClinic(req.params.id); await broadcastUpdate(); res.status(204).end(); }
@@ -52,7 +67,7 @@ app.patch('/api/clinics/:id', requireAuth(['clinic_admin', 'owner']), async (req
     const snapshot = await store.getSnapshot();
     const existing = (snapshot.clinics || []).find((c) => c.id === req.params.id);
     if (!existing) return res.status(404).json({ error: 'Clinic not found.' });
-    const { name, specialty, address, phone, email, tokenLimit, opdTiming } = req.body || {};
+    const { name, specialty, address, phone, email, tokenLimit, opdTiming, callBookingPhone } = req.body || {};
     const cleanName = String(name ?? existing.name ?? '').trim();
     if (!cleanName) return res.status(400).json({ error: 'Clinic name is required.' });
     const updated = {
@@ -62,6 +77,7 @@ app.patch('/api/clinics/:id', requireAuth(['clinic_admin', 'owner']), async (req
       address: address !== undefined ? String(address).trim() : existing.address,
       phone: phone !== undefined ? String(phone).trim() : existing.phone,
       email: email !== undefined ? String(email).trim() : existing.email,
+      ...(callBookingPhone !== undefined ? { callBookingPhone: String(callBookingPhone).trim() } : {}),
       ...(tokenLimit !== undefined ? { tokenLimit: Math.max(1, Number(tokenLimit) || 60) } : {}),
       ...(opdTiming !== undefined ? { opdTiming: String(opdTiming).trim() } : {}),
     };
@@ -184,6 +200,352 @@ app.post('/api/tokens', async (req, res) => {
     const token = await store.bookToken({ name, phone, doctorId, clinicId, day, source });
     await broadcastUpdate();
     res.status(201).json(token);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+async function executeCallBooking(body) {
+  const parsed = parseCallBookingPayload(body || {});
+  if (!parsed.phone || parsed.phone.length < 6) {
+    throw new Error('Caller phone number is required.');
+  }
+
+  const snapshot = await store.getSnapshot();
+  const { clinic, doctor } = resolveCallBookingTarget({
+    clinics: snapshot.clinics || [],
+    doctors: snapshot.doctors || [],
+    clinicId: parsed.clinicId,
+    doctorId: parsed.doctorId,
+    doctorName: parsed.doctorName,
+    toPhone: parsed.toPhone,
+  });
+
+  if (!clinic || !doctor) {
+    await store.recordCallBooking({
+      clinicId: parsed.clinicId,
+      doctorId: parsed.doctorId,
+      patientName: parsed.name,
+      callerPhone: parsed.phone,
+      provider: parsed.provider,
+      externalCallId: parsed.externalCallId,
+      transcript: parsed.transcript,
+      status: 'FAILED',
+      errorMessage: 'No active clinic or doctor matched for this call.',
+    });
+    throw new Error('No active clinic or doctor matched for this call.');
+  }
+
+  try {
+    const token = await store.bookToken({
+      name: parsed.name,
+      phone: parsed.phone,
+      doctorId: doctor.id,
+      clinicId: clinic.id,
+      day: parsed.day,
+      source: 'call',
+    });
+    const callLog = await store.recordCallBooking({
+      clinicId: clinic.id,
+      doctorId: doctor.id,
+      tokenId: token.id,
+      tokenNumber: token.number,
+      patientName: token.patientName,
+      callerPhone: token.phone,
+      provider: parsed.provider,
+      externalCallId: parsed.externalCallId,
+      transcript: parsed.transcript,
+      status: 'BOOKED',
+    });
+    const reply = buildCallBookingReply({ token, clinic, doctor });
+    return { token, callLog, ...reply };
+  } catch (err) {
+    await store.recordCallBooking({
+      clinicId: clinic.id,
+      doctorId: doctor.id,
+      patientName: parsed.name,
+      callerPhone: parsed.phone,
+      provider: parsed.provider,
+      externalCallId: parsed.externalCallId,
+      transcript: parsed.transcript,
+      status: 'FAILED',
+      errorMessage: err.message,
+    });
+    throw err;
+  }
+}
+
+// Webhook-ready AI Voice / IVR phone call booking endpoint (JSON or form-urlencoded)
+app.post('/api/webhooks/call-booking', async (req, res) => {
+  try {
+    const snapshot = await store.getSnapshot();
+    const configuredSecret = String(snapshot.settings?.callBookingWebhookSecret || '').trim();
+    if (configuredSecret) {
+      const providedSecret = String(
+        req.headers['x-webhook-secret'] || req.query.secret || req.body?.secret || ''
+      ).trim();
+      if (providedSecret !== configuredSecret) {
+        return res.status(401).json({ error: 'Invalid webhook secret.' });
+      }
+    }
+
+    const result = await executeCallBooking(req.body);
+    await broadcastUpdate();
+
+    const wantsTwiml =
+      req.query.format === 'twiml' ||
+      String(req.headers.accept || '').includes('application/xml');
+    if (wantsTwiml) {
+      res.setHeader('Content-Type', 'application/xml');
+      return res.status(200).send(result.twiml);
+    }
+
+    return res.status(201).json({ ok: true, ...result });
+  } catch (err) {
+    await broadcastUpdate().catch(() => {});
+    const wantsTwiml =
+      req.query.format === 'twiml' ||
+      String(req.headers.accept || '').includes('application/xml');
+    if (wantsTwiml) {
+      res.setHeader('Content-Type', 'application/xml');
+      return res
+        .status(400)
+        .send(`<?xml version="1.0" encoding="UTF-8"?><Response><Say language="en-IN">Sorry, we could not book your token right now. Please contact clinic reception.</Say></Response>`);
+    }
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+// Staff-authenticated simulator & call booking log endpoints
+app.post('/api/call-bookings/simulate', requireAuth(['reception', 'doctor', 'clinic_admin', 'owner']), async (req, res) => {
+  try {
+    const result = await executeCallBooking({ ...req.body, provider: req.body?.provider || 'simulator' });
+    await broadcastUpdate();
+    res.status(201).json({ ok: true, ...result });
+  } catch (err) {
+    await broadcastUpdate().catch(() => {});
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.get('/api/call-bookings', requireAuth(['reception', 'doctor', 'clinic_admin', 'owner']), async (_req, res) => {
+  try {
+    res.json(await store.listCallBookings(50));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Multi-step Twilio Voice IVR flow: 1) Ask Name -> 2) Ask Mobile -> 3) Book & Speak Token Number
+function buildTwilioStepQuery(req, extra = {}) {
+  const params = new URLSearchParams();
+  for (const key of ['secret', 'clinicId', 'doctorId', 'day']) {
+    if (req.query?.[key]) params.set(key, String(req.query[key]));
+  }
+  for (const [k, v] of Object.entries(extra)) {
+    if (v !== undefined && v !== null && String(v) !== '') params.set(k, String(v));
+  }
+  const qs = params.toString();
+  return qs ? `?${qs}` : '';
+}
+
+app.post('/api/webhooks/twilio-voice', async (req, res) => {
+  res.setHeader('Content-Type', 'application/xml');
+  try {
+    const snapshot = await store.getSnapshot();
+    const configuredSecret = String(snapshot.settings?.callBookingWebhookSecret || '').trim();
+    if (configuredSecret) {
+      const providedSecret = String(req.headers['x-webhook-secret'] || req.query.secret || '').trim();
+      if (providedSecret !== configuredSecret) {
+        return res.status(401).send(buildTwilioErrorXml('Unauthorized webhook request.'));
+      }
+    }
+    if (snapshot.settings?.callBookingEnabled === false) {
+      return res.status(200).send(buildTwilioErrorXml('Phone call token booking is currently closed. Please contact clinic reception.'));
+    }
+    const toPhone = normalizeCallPhone(req.body?.To || req.body?.Called || '');
+    const clinic =
+      snapshot.clinics?.find((c) => c.id === req.query.clinicId) ||
+      (toPhone && snapshot.clinics?.find((c) => normalizeCallPhone(c.callBookingPhone) === toPhone || normalizeCallPhone(c.phone) === toPhone)) ||
+      snapshot.clinics?.[0];
+    const clinicName = clinic?.name || snapshot.settings?.clinicName || 'Aapka Clinic';
+    const actionUrl = `/api/webhooks/twilio-voice/phone${buildTwilioStepQuery(req)}`;
+    return res.status(200).send(buildTwilioGatherNameXml({ clinicName, actionUrl }));
+  } catch {
+    return res.status(200).send(buildTwilioErrorXml());
+  }
+});
+
+app.post('/api/webhooks/twilio-voice/phone', (req, res) => {
+  res.setHeader('Content-Type', 'application/xml');
+  const spokenName = String(req.body?.SpeechResult || req.body?.CallerName || 'Patient').trim();
+  const actionUrl = `/api/webhooks/twilio-voice/complete${buildTwilioStepQuery(req, { name: spokenName })}`;
+  return res.status(200).send(buildTwilioGatherPhoneXml({ name: spokenName, actionUrl }));
+});
+
+app.post('/api/webhooks/twilio-voice/complete', async (req, res) => {
+  res.setHeader('Content-Type', 'application/xml');
+  try {
+    const rawPhone = req.body?.Digits || req.body?.SpeechResult || req.body?.From || '';
+    const phone = normalizeCallPhone(rawPhone);
+    const name = String(req.query?.name || req.body?.CallerName || '').trim();
+    const result = await executeCallBooking({
+      patientName: name,
+      callerPhone: phone,
+      clinicId: req.query?.clinicId || '',
+      doctorId: req.query?.doctorId || '',
+      day: req.query?.day || 'today',
+      callSid: req.body?.CallSid || '',
+      provider: 'twilio-ivr',
+      transcript: `IVR voice booking: ${name} (${phone})`,
+    });
+    await broadcastUpdate();
+    return res.status(200).send(result.twiml);
+  } catch (err) {
+    await broadcastUpdate().catch(() => {});
+    return res.status(200).send(buildTwilioErrorXml(err.message));
+  }
+});
+
+// Own AI Brain + Twilio <Gather> multi-turn conversational booking endpoint
+app.post('/api/webhooks/ai-voice', async (req, res) => {
+  res.setHeader('Content-Type', 'application/xml');
+  const callSid = String(req.body?.CallSid || req.query?.callSid || `call-${Date.now()}`);
+  try {
+    const snapshot = await store.getSnapshot();
+    const configuredSecret = String(snapshot.settings?.callBookingWebhookSecret || '').trim();
+    if (configuredSecret) {
+      const providedSecret = String(req.headers['x-webhook-secret'] || req.query.secret || '').trim();
+      if (providedSecret !== configuredSecret) {
+        return res.status(401).send(buildTwilioErrorXml('Unauthorized webhook request.'));
+      }
+    }
+    if (snapshot.settings?.callBookingEnabled === false) {
+      return res.status(200).send(buildTwilioErrorXml('Phone call token booking is currently closed. Please contact clinic reception.'));
+    }
+
+    const toPhone = normalizeCallPhone(req.body?.To || req.body?.Called || '');
+    const clinic =
+      snapshot.clinics?.find((c) => c.id === req.query.clinicId) ||
+      (toPhone && snapshot.clinics?.find((c) => normalizeCallPhone(c.callBookingPhone) === toPhone || normalizeCallPhone(c.phone) === toPhone)) ||
+      snapshot.clinics?.[0];
+    const clinicDoctors = (snapshot.doctors || []).filter((d) => (!clinic || d.clinicId === clinic.id) && d.active !== false);
+    const userInput = String(req.body?.SpeechResult || req.body?.Digits || '').trim();
+
+    const turn = await processAiVoiceTurn({
+      callSid,
+      userInput,
+      callerFrom: req.body?.From || '',
+      clinicName: clinic?.name || snapshot.settings?.clinicName || 'Aapka Clinic',
+      doctors: clinicDoctors,
+    });
+
+    if (turn.readyToBook) {
+      const result = await executeCallBooking({
+        patientName: turn.collected.patientName,
+        callerPhone: turn.collected.phone,
+        clinicId: clinic?.id || '',
+        doctorName: turn.collected.doctorName,
+        day: turn.collected.day || 'today',
+        callSid,
+        provider: 'own-ai',
+        transcript: `Own AI call booking: ${turn.collected.patientName} (${turn.collected.phone})`,
+      });
+      clearCallSession(callSid);
+      await broadcastUpdate();
+      const spoken = turn.language === 'hi-IN' ? result.spokenReplyHi : result.spokenReplyEn;
+      return res.status(200).send(buildAiGatherTwiml({ reply: spoken, language: turn.language, endCall: true }));
+    }
+
+    const actionUrl = `/api/webhooks/ai-voice${buildTwilioStepQuery(req, { callSid })}`;
+    return res.status(200).send(
+      buildAiGatherTwiml({
+        reply: turn.reply,
+        language: turn.language,
+        actionUrl,
+        endCall: false,
+      })
+    );
+  } catch (err) {
+    clearCallSession(callSid);
+    await broadcastUpdate().catch(() => {});
+    return res.status(200).send(buildTwilioErrorXml(err.message));
+  }
+});
+
+// Exotel (+91) Passthru / Gather webhook (supports GET query params or POST body)
+app.all('/api/webhooks/exotel-booking', async (req, res) => {
+  try {
+    const src = { ...(req.query || {}), ...(req.body || {}) };
+    const snapshot = await store.getSnapshot();
+    const configuredSecret = String(snapshot.settings?.callBookingWebhookSecret || '').trim();
+    if (configuredSecret) {
+      const providedSecret = String(req.headers['x-webhook-secret'] || src.secret || '').trim();
+      if (providedSecret !== configuredSecret) {
+        return res.status(401).json({ error: 'Invalid webhook secret.' });
+      }
+    }
+
+    const digits = String(src.digits || '').replace(/^"+|"+$/g, '').trim();
+    const callerPhone = digits.length >= 10 ? digits : (src.From || src.CallFrom || '');
+    const result = await executeCallBooking({
+      patientName: src.patientName || src.name || '',
+      callerPhone,
+      toPhone: src.To || src.CallTo || '',
+      clinicId: src.clinicId || '',
+      doctorId: src.doctorId || '',
+      day: src.day || 'today',
+      callSid: src.CallSid || '',
+      provider: 'exotel',
+      transcript: `Exotel call booking (${digits ? `DTMF ${digits}` : `CallerID ${callerPhone}`})`,
+    });
+    await broadcastUpdate();
+    return res.status(200).json({
+      ok: true,
+      tokenNumber: result.token.number,
+      estimatedTime: result.token.estimatedTime,
+      spokenReplyEn: result.spokenReplyEn,
+      spokenReplyHi: result.spokenReplyHi,
+      token: result.token,
+    });
+  } catch (err) {
+    await broadcastUpdate().catch(() => {});
+    return res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+// Staff-authenticated JSON test endpoint for the Own AI Voice Agent
+app.post('/api/ai-voice/test', requireAuth(['reception', 'doctor', 'clinic_admin', 'owner']), async (req, res) => {
+  try {
+    const { callSid = 'test-session', message = '', clinicId = '' } = req.body || {};
+    const snapshot = await store.getSnapshot();
+    const clinic = snapshot.clinics?.find((c) => c.id === clinicId) || snapshot.clinics?.[0];
+    const clinicDoctors = (snapshot.doctors || []).filter((d) => (!clinic || d.clinicId === clinic.id) && d.active !== false);
+
+    const turn = await processAiVoiceTurn({
+      callSid,
+      userInput: message,
+      clinicName: clinic?.name || snapshot.settings?.clinicName || 'Aapka Clinic',
+      doctors: clinicDoctors,
+    });
+
+    if (turn.readyToBook) {
+      const result = await executeCallBooking({
+        patientName: turn.collected.patientName,
+        callerPhone: turn.collected.phone,
+        clinicId: clinic?.id || '',
+        doctorName: turn.collected.doctorName,
+        day: turn.collected.day || 'today',
+        callSid,
+        provider: 'own-ai-test',
+        transcript: `Own AI test booking: ${turn.collected.patientName} (${turn.collected.phone})`,
+      });
+      clearCallSession(callSid);
+      await broadcastUpdate();
+      return res.json({ ...turn, booked: true, token: result.token, reply: result.spokenReplyEn });
+    }
+
+    return res.json({ ...turn, booked: false });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }

@@ -363,10 +363,11 @@ export class AzureSqlStore {
     }
 
     const primaryPool = await this.getPool(this.getPrimaryShardId());
-    const [settingsRes, clinicsRes, doctorsRes, shardDataList] = await Promise.all([
+    const [settingsRes, clinicsRes, doctorsRes, callBookingsRes, shardDataList] = await Promise.all([
       primaryPool.request().query('SELECT TOP 1 * FROM dbo.settings'),
       primaryPool.request().query('SELECT * FROM dbo.clinics'),
       primaryPool.request().query('SELECT * FROM dbo.doctors'),
+      primaryPool.request().query('SELECT TOP 50 * FROM dbo.call_bookings ORDER BY created_at DESC').catch(() => ({ recordset: [] })),
       Promise.all(
         this.shardConfigs.map(async (cfg) => {
           const pool = await this.getPool(cfg.shardId);
@@ -390,10 +391,21 @@ export class AzureSqlStore {
       ? {
           clinicName: sRow.clinic_name,
           onlineTokenEnabled: Boolean(sRow.online_token_enabled),
+          callBookingEnabled: sRow.call_booking_enabled === undefined ? true : Boolean(sRow.call_booking_enabled),
+          callBookingPhone: sRow.call_booking_phone || '',
+          callBookingWebhookSecret: sRow.call_booking_webhook_secret || '',
           tokenLimit: sRow.token_limit,
           opdTiming: sRow.opd_timing,
         }
-      : { clinicName: 'Aapka Clinic', onlineTokenEnabled: true, tokenLimit: 60, opdTiming: '10-2 · 5-9' };
+      : {
+          clinicName: 'Aapka Clinic',
+          onlineTokenEnabled: true,
+          callBookingEnabled: true,
+          callBookingPhone: '',
+          callBookingWebhookSecret: '',
+          tokenLimit: 60,
+          opdTiming: '10-2 · 5-9',
+        };
 
     const clinics = clinicsRes.recordset.map((c) => ({
       id: c.id,
@@ -491,12 +503,29 @@ export class AzureSqlStore {
       .filter((t) => t.status === 'WAITING')
       .sort((a, b) => a.number - b.number);
 
+    const callBookings = (callBookingsRes?.recordset || []).map((row) => ({
+      id: row.id,
+      clinicId: row.clinic_id || '',
+      doctorId: row.doctor_id || '',
+      tokenId: row.token_id || null,
+      tokenNumber: row.token_number ?? null,
+      patientName: row.patient_name || '',
+      callerPhone: row.caller_phone || '',
+      provider: row.provider || 'webhook',
+      externalCallId: row.external_call_id || '',
+      transcript: row.transcript || '',
+      status: row.status || 'BOOKED',
+      errorMessage: row.error_message || '',
+      createdAt: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString(),
+    }));
+
     const snapshot = {
       settings,
       clinics,
       doctors,
       tokens,
       patients,
+      callBookings,
       currentToken,
       upcomingTokens,
       todayTotal: todayTokens.length,
@@ -729,6 +758,9 @@ export class AzureSqlStore {
 
     if (source === 'online' && !snapshot.settings.onlineTokenEnabled) {
       throw new Error('Online token booking is currently closed. Please contact the clinic reception.');
+    }
+    if (source === 'call' && snapshot.settings.callBookingEnabled === false) {
+      throw new Error('Phone call token booking is currently disabled.');
     }
 
     const dayTokens = snapshot.tokens.filter((t) => t.day === normalizedDay && t.status !== 'CANCELLED');
@@ -1007,6 +1039,15 @@ export class AzureSqlStore {
     if (typeof updates.onlineTokenEnabled === 'boolean') {
       next.onlineTokenEnabled = updates.onlineTokenEnabled;
     }
+    if (typeof updates.callBookingEnabled === 'boolean') {
+      next.callBookingEnabled = updates.callBookingEnabled;
+    }
+    if (typeof updates.callBookingPhone === 'string') {
+      next.callBookingPhone = updates.callBookingPhone.trim();
+    }
+    if (typeof updates.callBookingWebhookSecret === 'string') {
+      next.callBookingWebhookSecret = updates.callBookingWebhookSecret.trim();
+    }
     if (updates.tokenLimit !== undefined) {
       const parsed = Number(updates.tokenLimit);
       if (Number.isFinite(parsed) && parsed >= 1) {
@@ -1024,10 +1065,13 @@ export class AzureSqlStore {
       .request()
       .input('clinicName', sql.NVarChar(200), next.clinicName)
       .input('onlineTokenEnabled', sql.Bit, next.onlineTokenEnabled ? 1 : 0)
+      .input('callBookingEnabled', sql.Bit, next.callBookingEnabled === false ? 0 : 1)
+      .input('callBookingPhone', sql.NVarChar(32), next.callBookingPhone || '')
+      .input('callBookingWebhookSecret', sql.NVarChar(128), next.callBookingWebhookSecret || '')
       .input('tokenLimit', sql.Int, next.tokenLimit)
       .input('opdTiming', sql.NVarChar(100), next.opdTiming)
       .query(
-        'UPDATE dbo.settings SET clinic_name = @clinicName, online_token_enabled = @onlineTokenEnabled, token_limit = @tokenLimit, opd_timing = @opdTiming WHERE id = 1'
+        'UPDATE dbo.settings SET clinic_name = @clinicName, online_token_enabled = @onlineTokenEnabled, call_booking_enabled = @callBookingEnabled, call_booking_phone = @callBookingPhone, call_booking_webhook_secret = @callBookingWebhookSecret, token_limit = @tokenLimit, opd_timing = @opdTiming WHERE id = 1'
       );
 
     this.invalidateSnapshotCache();
@@ -1119,5 +1163,68 @@ export class AzureSqlStore {
     this.invalidateSnapshotCache();
     const snapshot = await this.getSnapshot();
     return snapshot.doctors;
+  }
+
+  async recordCallBooking(entry) {
+    const primaryPool = await this.getPool(this.getPrimaryShardId());
+    const record = {
+      id: `call-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      clinicId: entry.clinicId || '',
+      doctorId: entry.doctorId || '',
+      tokenId: entry.tokenId || null,
+      tokenNumber: entry.tokenNumber ?? null,
+      patientName: entry.patientName || '',
+      callerPhone: entry.callerPhone || '',
+      provider: entry.provider || 'webhook',
+      externalCallId: entry.externalCallId || '',
+      transcript: entry.transcript || '',
+      status: entry.status || 'BOOKED',
+      errorMessage: entry.errorMessage || '',
+      createdAt: entry.createdAt || new Date().toISOString(),
+    };
+
+    await primaryPool
+      .request()
+      .input('id', sql.NVarChar(64), record.id)
+      .input('clinicId', sql.NVarChar(64), record.clinicId)
+      .input('doctorId', sql.NVarChar(64), record.doctorId)
+      .input('tokenId', sql.NVarChar(64), record.tokenId)
+      .input('tokenNumber', sql.Int, record.tokenNumber)
+      .input('patientName', sql.NVarChar(200), record.patientName)
+      .input('callerPhone', sql.NVarChar(32), record.callerPhone)
+      .input('provider', sql.NVarChar(32), record.provider)
+      .input('externalCallId', sql.NVarChar(128), record.externalCallId)
+      .input('transcript', sql.NVarChar(sql.MAX), record.transcript)
+      .input('status', sql.NVarChar(32), record.status)
+      .input('errorMessage', sql.NVarChar(500), record.errorMessage)
+      .query(
+        'INSERT INTO dbo.call_bookings (id, clinic_id, doctor_id, token_id, token_number, patient_name, caller_phone, provider, external_call_id, transcript, status, error_message) VALUES (@id, @clinicId, @doctorId, @tokenId, @tokenNumber, @patientName, @callerPhone, @provider, @externalCallId, @transcript, @status, @errorMessage)'
+      );
+
+    this.invalidateSnapshotCache();
+    return record;
+  }
+
+  async listCallBookings(limit = 50) {
+    const primaryPool = await this.getPool(this.getPrimaryShardId());
+    const res = await primaryPool
+      .request()
+      .input('limit', sql.Int, Math.max(1, Math.min(200, Number(limit) || 50)))
+      .query('SELECT TOP (@limit) * FROM dbo.call_bookings ORDER BY created_at DESC');
+    return res.recordset.map((row) => ({
+      id: row.id,
+      clinicId: row.clinic_id || '',
+      doctorId: row.doctor_id || '',
+      tokenId: row.token_id || null,
+      tokenNumber: row.token_number ?? null,
+      patientName: row.patient_name || '',
+      callerPhone: row.caller_phone || '',
+      provider: row.provider || 'webhook',
+      externalCallId: row.external_call_id || '',
+      transcript: row.transcript || '',
+      status: row.status || 'BOOKED',
+      errorMessage: row.error_message || '',
+      createdAt: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString(),
+    }));
   }
 }
