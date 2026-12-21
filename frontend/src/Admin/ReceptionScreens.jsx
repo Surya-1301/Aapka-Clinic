@@ -488,19 +488,21 @@ export function WalkInEntryScreen({ state, onNotify }) {
               type="button"
               onClick={() => {
                 if (!createdToken) {
-                  onNotify('Create a token before sending an SMS.');
+                  onNotify('Create a token before sending a WhatsApp message.');
                   return;
                 }
+                const digits = String(createdToken.phone || '').replace(/\D/g, '');
+                const waPhone = digits.length === 10 ? `91${digits}` : digits;
                 const body = encodeURIComponent(
-                  `${state.settings.clinicName}: Your token #${createdToken.number} (${createdToken.opdName}) has been created. Estimated time: ${createdToken.estimatedTime}.`
+                  `${state.settings.clinicName}: Your Token #${createdToken.number} (${createdToken.opdName}) has been confirmed. Estimated time: ${createdToken.estimatedTime}.\nआपका टोकन #${createdToken.number} (${createdToken.opdName}) कन्फर्म हो गया है। अनुमानित समय: ${createdToken.estimatedTime}।`
                 );
-                window.open(`sms:+91${createdToken.phone}?body=${body}`, '_self');
-                onNotify(`SMS is ready for +91 ${createdToken.phone}.`);
+                window.open(`https://wa.me/${waPhone}?text=${body}`, '_blank', 'noopener,noreferrer');
+                onNotify(`WhatsApp message ready for +${waPhone}.`);
               }}
               className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-emerald-50"
             >
               <MessageSquare className="h-3.5 w-3.5 text-emerald-600" />
-              Send SMS
+              Send WhatsApp
             </button>
           </div>
         </div>
