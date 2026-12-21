@@ -6,6 +6,7 @@ import ClinicAppShell from './Admin/ClinicAppShell.jsx';
 import {
   SCREENS,
   getAccessibleScreenId,
+  getPathForScreen,
   getPatientScreenId,
   getScreenIdForRole,
   getScreenIdFromPath,
@@ -89,11 +90,9 @@ export default function App() {
     if (!meta) return;
 
     setActiveScreenState(targetId);
-    const ownerPath = staffUser?.role === 'owner'
-      ? (targetId === 11 ? '/owner/settings' : targetId === 10 ? '/owner' : meta.path)
-      : meta.path;
-    if (window.location.pathname + window.location.search !== ownerPath) {
-      window.history.pushState({ screenId: targetId }, '', ownerPath);
+    const nextPath = getPathForScreen(targetId, staffUser?.role);
+    if (window.location.pathname + window.location.search !== nextPath) {
+      window.history.pushState({ screenId: targetId }, '', nextPath);
     }
   }
 
@@ -110,9 +109,17 @@ export default function App() {
     const accessibleScreen = IS_PATIENT_APP
       ? getPatientScreenId(activeScreen)
       : getAccessibleScreenId(activeScreen, staffUser);
+    const expectedPath = getPathForScreen(accessibleScreen, staffUser?.role);
+    const isOwnerClinicDetail =
+      staffUser?.role === 'owner' &&
+      accessibleScreen === 10 &&
+      /^\/owner\/clinic\/[^/]+$/.test(window.location.pathname);
+
     if (accessibleScreen === activeScreen) {
-      if (staffUser?.role === 'owner' && activeScreen === 10 && window.location.pathname !== '/owner') {
-        window.history.replaceState({ screenId: 10 }, '', '/owner');
+      if (!isOwnerClinicDetail && window.location.pathname !== expectedPath) {
+        if (staffUser?.role || [1, 2, 3].includes(accessibleScreen)) {
+          window.history.replaceState({ screenId: accessibleScreen }, '', expectedPath);
+        }
       }
       return;
     }
@@ -120,10 +127,7 @@ export default function App() {
     const meta = SCREENS.find((screen) => screen.id === accessibleScreen);
     if (!meta) return;
     setActiveScreenState(accessibleScreen);
-    const ownerPath = staffUser?.role === 'owner'
-      ? (accessibleScreen === 11 ? '/owner/settings' : accessibleScreen === 10 ? '/owner' : meta.path)
-      : meta.path;
-    window.history.replaceState({ screenId: accessibleScreen }, '', ownerPath);
+    window.history.replaceState({ screenId: accessibleScreen }, '', expectedPath);
   }, [activeScreen, staffUser]);
 
   useEffect(() => {

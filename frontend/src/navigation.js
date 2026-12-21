@@ -33,12 +33,84 @@ function normalizePath(pathname) {
   return pathname.replace(/\/+$/, '') || '/';
 }
 
+const ROLE_ROUTE_PATHS = {
+  owner: {
+    10: '/owner',
+    11: '/owner/settings',
+  },
+  clinic_admin: {
+    4: '/admin/reception',
+    5: '/admin/walk-in',
+    6: '/admin/patients',
+    7: '/admin/doctor',
+    8: '/admin/history',
+    9: '/admin/tv',
+    10: '/admin',
+    11: '/admin/settings',
+  },
+  doctor: {
+    7: '/doctor',
+    8: '/doctor/history',
+    9: '/doctor/tv',
+    11: '/doctor/settings',
+  },
+  reception: {
+    4: '/reception',
+    5: '/reception/walk-in',
+    6: '/reception/patients',
+    8: '/reception/history',
+    9: '/reception/tv',
+    11: '/reception/settings',
+  },
+  patient: {
+    1: '/patient',
+    2: '/patient/confirm',
+    3: '/patient/queue',
+  },
+};
+
+const EXTRA_PATH_TO_SCREEN_ID = {
+  '/owner': 10,
+  '/owner/settings': 11,
+  '/admin': 10,
+  '/admin/report': 10,
+  '/admin/settings': 11,
+  '/admin/reception': 4,
+  '/admin/walk-in': 5,
+  '/admin/patients': 6,
+  '/admin/doctor': 7,
+  '/admin/history': 8,
+  '/admin/tv': 9,
+  '/doctor/history': 8,
+  '/doctor/settings': 11,
+  '/doctor/tv': 9,
+  '/reception/walk-in': 5,
+  '/reception/patients': 6,
+  '/reception/history': 8,
+  '/reception/settings': 11,
+  '/reception/tv': 9,
+  '/patient/confirm': 2,
+  '/patient/queue': 3,
+};
+
+export function getPathForScreen(screenId, role = null) {
+  const normalizedRole = String(role || '').toLowerCase();
+  if (ROLE_ROUTE_PATHS[normalizedRole]?.[screenId]) {
+    return ROLE_ROUTE_PATHS[normalizedRole][screenId];
+  }
+  if ([1, 2, 3].includes(screenId) && ROLE_ROUTE_PATHS.patient[screenId]) {
+    return ROLE_ROUTE_PATHS.patient[screenId];
+  }
+  return SCREENS.find((screen) => screen.id === screenId)?.path ?? '/login';
+}
+
 export function getScreenIdFromPath(pathname) {
   const normalizedPath = normalizePath(pathname);
   if (normalizedPath === '/') return 13;
-  if (normalizedPath === '/owner') return 10;
-  if (normalizedPath === '/owner/settings') return 11;
   if (/^\/owner\/clinic\/[^/]+$/.test(normalizedPath)) return 10;
+  if (EXTRA_PATH_TO_SCREEN_ID[normalizedPath] !== undefined) {
+    return EXTRA_PATH_TO_SCREEN_ID[normalizedPath];
+  }
 
   const screenMatch = normalizedPath.match(/^\/screen\/(\d+)$/);
   if (screenMatch) {

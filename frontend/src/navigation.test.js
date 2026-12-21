@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   getAccessibleScreenId,
+  getPathForScreen,
   getPatientScreenId,
   getScreenIdForRole,
   getScreenIdFromPath,
@@ -63,4 +64,36 @@ test('restricts patient APK mode to booking, confirm, and live queue screens', (
   assert.equal(getPatientScreenId(9), 1);
   assert.equal(getPatientScreenId(12), 1);
   assert.equal(getPatientScreenId(4), 1);
+});
+
+test('generates and resolves role-specific routes for owner, admin, doctor, reception, and patient', () => {
+  assert.equal(getPathForScreen(10, 'owner'), '/owner');
+  assert.equal(getPathForScreen(11, 'owner'), '/owner/settings');
+  assert.equal(getPathForScreen(10, 'clinic_admin'), '/admin');
+  assert.equal(getPathForScreen(11, 'clinic_admin'), '/admin/settings');
+  assert.equal(getPathForScreen(4, 'clinic_admin'), '/admin/reception');
+  assert.equal(getPathForScreen(7, 'clinic_admin'), '/admin/doctor');
+  assert.equal(getPathForScreen(7, 'doctor'), '/doctor');
+  assert.equal(getPathForScreen(8, 'doctor'), '/doctor/history');
+  assert.equal(getPathForScreen(9, 'doctor'), '/doctor/tv');
+  assert.equal(getPathForScreen(11, 'doctor'), '/doctor/settings');
+  assert.equal(getPathForScreen(4, 'reception'), '/reception');
+  assert.equal(getPathForScreen(5, 'reception'), '/reception/walk-in');
+  assert.equal(getPathForScreen(6, 'reception'), '/reception/patients');
+  assert.equal(getPathForScreen(9, 'reception'), '/reception/tv');
+  assert.equal(getPathForScreen(1, null), '/patient');
+  assert.equal(getPathForScreen(2, null), '/patient/confirm');
+  assert.equal(getPathForScreen(3, null), '/patient/queue');
+
+  assert.equal(getScreenIdFromPath('/admin'), 10);
+  assert.equal(getScreenIdFromPath('/admin/settings'), 11);
+  assert.equal(getScreenIdFromPath('/admin/reception'), 4);
+  assert.equal(getScreenIdFromPath('/admin/doctor'), 7);
+  assert.equal(getScreenIdFromPath('/doctor/history'), 8);
+  assert.equal(getScreenIdFromPath('/doctor/tv'), 9);
+  assert.equal(getScreenIdFromPath('/reception/walk-in'), 5);
+  assert.equal(getScreenIdFromPath('/reception/patients'), 6);
+  assert.equal(getScreenIdFromPath('/reception/tv'), 9);
+  assert.equal(getScreenIdFromPath('/patient/confirm'), 2);
+  assert.equal(getScreenIdFromPath('/patient/queue'), 3);
 });
