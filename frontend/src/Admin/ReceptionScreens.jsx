@@ -297,7 +297,7 @@ export function TodayQueueScreen({ state, onNotify }) {
                       ? `${clinic?.name || 'Aapka Clinic'} Reminder\nHello ${token.patientName}, your Token #${token.number} (${doc?.name || 'Doctor'}) is NEXT! Please come to the cabin.\nआपका टोकन #${token.number} अगला है। कृपया केबिन के पास पहुँचें।`
                       : `${clinic?.name || 'Aapka Clinic'} Reminder\nHello ${token.patientName}, your Token #${token.number} (${doc?.name || 'Doctor'}) is coming up soon — ${aheadCount === 1 ? '1 patient' : `${aheadCount} patients`} ahead (~${estMins} min). Please arrive at the clinic.\nआपका टोकन #${token.number} जल्द आने वाला है (${aheadCount} मरीज आगे)। कृपया क्लिनिक पहुँचें।`;
                   const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
-                  const label = aheadCount === 0 ? 'WhatsApp (Next)' : isDueSoon ? `WhatsApp (${aheadCount} left)` : 'WhatsApp';
+                  const label = aheadCount === 0 ? 'WhatsApp' : isDueSoon ? `WhatsApp (${aheadCount} left)` : 'WhatsApp';
                   return (
                     <a
                       href={waUrl}
