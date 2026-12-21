@@ -15,7 +15,7 @@ export function buildReminderMessage({ token, doctor, clinic, aheadCount }) {
   const aheadText = aheadCount === 1 ? '1 patient' : `${aheadCount} patients`;
 
   return [
-    `${clinicName} Reminder`,
+    `${clinicName} Reminder !`,
     `Hello ${token.patientName}, your Token #${token.number} (${doctorName}) is coming up soon — ${aheadText} ahead (~${estMins} min). Please arrive at the clinic.`,
     `आपका टोकन #${token.number} जल्द आने वाला है (${aheadCount} मरीज आगे)। कृपया क्लिनिक पहुँचें।`,
   ].join('\n');
