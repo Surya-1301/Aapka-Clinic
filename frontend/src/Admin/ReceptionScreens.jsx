@@ -228,6 +228,39 @@ export function TodayQueueScreen({ state, onNotify }) {
                   {token.arrived ? 'Arrived' : 'Mark Arrived'}
                 </button>
 
+                {token.status === 'WAITING' && (() => {
+                  const activeForDoc = state.tokens
+                    .filter(
+                      (t) =>
+                        t.day === token.day &&
+                        t.doctorId === token.doctorId &&
+                        (t.status === 'IN_PROGRESS' || t.status === 'WAITING')
+                    )
+                    .sort((a, b) => a.number - b.number);
+                  const aheadCount = activeForDoc.findIndex((t) => t.id === token.id);
+                  if (aheadCount < 1 || aheadCount > 2) return null;
+                  const digits = String(token.phone || '').replace(/\D/g, '');
+                  const waPhone = digits.length === 10 ? `91${digits}` : digits;
+                  if (waPhone.length < 10) return null;
+                  const doc = state.doctors.find((d) => d.id === token.doctorId);
+                  const clinic = state.clinics?.find((c) => c.id === doc?.clinicId);
+                  const estMins = aheadCount * (Number(doc?.avgConsultMins) || 5);
+                  const msg = `${clinic?.name || 'Aapka Clinic'} Reminder\nHello ${token.patientName}, your Token #${token.number} (${doc?.name || 'Doctor'}) is coming up soon — ${aheadCount === 1 ? '1 patient' : `${aheadCount} patients`} ahead (~${estMins} min). Please arrive at the clinic.\nआपका टोकन #${token.number} जल्द आने वाला है (${aheadCount} मरीज आगे)। कृपया क्लिनिक पहुँचें।`;
+                  const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+                  return (
+                    <a
+                      href={waUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={`Send WhatsApp reminder (${aheadCount} ahead)`}
+                      className="rounded-lg border border-green-300 bg-green-50 px-2.5 py-1 text-[11px] font-semibold text-green-700 hover:bg-green-100"
+                    >
+                      <MessageSquare className="mr-1 inline h-3 w-3" />
+                      WhatsApp ({aheadCount} left)
+                    </a>
+                  );
+                })()}
+
                 {token.status === 'WAITING' && (
                   <button
                     type="button"

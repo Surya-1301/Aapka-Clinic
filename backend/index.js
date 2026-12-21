@@ -24,6 +24,33 @@ import {
   clearCallSession,
   processAiVoiceTurn,
 } from './aiVoiceAgent.js';
+import { processTwoTokensLeftReminders } from './whatsappReminder.js';
+
+const remindedTokenIds = new Set();
+const recentWhatsAppReminders = [];
+
+async function triggerQueueReminders(doctorId) {
+  if (!doctorId) return [];
+  try {
+    const snapshot = await store.getSnapshot();
+    const reminders = await processTwoTokensLeftReminders({
+      snapshot,
+      doctorId,
+      remindedIds: remindedTokenIds,
+    });
+    if (reminders.length > 0) {
+      recentWhatsAppReminders.unshift(...reminders);
+      if (recentWhatsAppReminders.length > 50) {
+        recentWhatsAppReminders.length = 50;
+      }
+      await broadcastUpdate('whatsapp_reminder', reminders);
+    }
+    return reminders;
+  } catch (err) {
+    console.error('WhatsApp reminder error:', err.message);
+    return [];
+  }
+}
 
 const loginRateLimiter = createLoginRateLimiter({ windowMs: 15 * 60 * 1000, maxAttempts: 5 });
 
@@ -618,7 +645,8 @@ app.patch('/api/tokens/:id', async (req, res) => {
     }
     const token = await store.updateTokenStatus(req.params.id, req.body);
     await broadcastUpdate();
-    res.json(token);
+    const whatsappReminders = token?.doctorId ? await triggerQueueReminders(token.doctorId) : [];
+    res.json({ ...token, whatsappReminders });
   } catch (err) {
     res.status(404).json({ error: err.message });
   }
@@ -640,10 +668,19 @@ app.post('/api/doctor/next', requireAuth(['doctor', 'clinic_admin', 'owner']), a
     const { doctorId, action = 'next' } = req.body;
     const result = await store.advanceDoctorQueue(doctorId, action);
     await broadcastUpdate();
-    res.json(result);
+    const whatsappReminders = await triggerQueueReminders(doctorId);
+    res.json({ ...result, whatsappReminders });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
+});
+
+// Recent 2-tokens-left WhatsApp reminders (sent automatically or ready for 1-tap wa.me)
+app.get('/api/reminders/whatsapp', requireAuth(['reception', 'doctor', 'clinic_admin', 'owner']), (_req, res) => {
+  res.json({
+    configured: Boolean(process.env.WHATSAPP_CLOUD_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID),
+    reminders: recentWhatsAppReminders.slice(0, 20),
+  });
 });
 
 // Add medication or advice to a patient's visit history
