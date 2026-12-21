@@ -453,7 +453,7 @@ export function TVScreen({ state, lang = 'en', onToggleLang }) {
     new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
   );
   const containerRef = useRef(null);
-  const lastAnnouncedRef = useRef(state.currentToken?.number);
+  const lastAnnouncedRef = useRef(null);
 
   const activeTokens = state.tokens.filter(
     (t) => t.day === 'today' && t.status === 'IN_PROGRESS'
@@ -491,24 +491,60 @@ export function TVScreen({ state, lang = 'en', onToggleLang }) {
     }
   }
 
-  useEffect(() => {
-    if (
-      voiceEnabled &&
-      state.currentToken?.number &&
-      state.currentToken.number !== lastAnnouncedRef.current &&
-      'speechSynthesis' in window
-    ) {
-      lastAnnouncedRef.current = state.currentToken.number;
-      const msg = new SpeechSynthesisUtterance(
-        buildVoiceAnnouncement(state.currentToken, lang)
-      );
-      msg.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(msg);
-    } else {
-      lastAnnouncedRef.current = state.currentToken?.number;
+  function speakAnnouncement(token) {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const synth = window.speechSynthesis;
+    const text = token
+      ? buildVoiceAnnouncement(token, lang)
+      : lang === 'hi'
+      ? 'आवाज़ घोषणा चालू हो गई है।'
+      : 'Voice announcements enabled.';
+    const targetLang = lang === 'hi' ? 'hi-IN' : 'en-IN';
+    const langPrefix = lang === 'hi' ? 'hi' : 'en';
+
+    const play = () => {
+      const msg = new SpeechSynthesisUtterance(text);
+      msg.lang = targetLang;
+      msg.rate = 0.95;
+      const voices = synth.getVoices?.() || [];
+      const exact = voices.find((v) => v.lang?.toLowerCase() === targetLang.toLowerCase());
+      const fallback = voices.find((v) => v.lang?.toLowerCase().startsWith(langPrefix));
+      if (exact || fallback) msg.voice = exact || fallback;
+      try {
+        synth.resume?.();
+      } catch {
+        // ignore resume errors
+      }
+      synth.speak(msg);
+    };
+
+    try {
+      synth.cancel();
+    } catch {
+      // ignore cancel errors
     }
-  }, [state.currentToken?.number, voiceEnabled, lang]);
+    setTimeout(play, 60);
+  }
+
+  function toggleVoice() {
+    const next = !voiceEnabled;
+    setVoiceEnabled(next);
+    if (next) {
+      lastAnnouncedRef.current = primaryToken?.number ?? null;
+      speakAnnouncement(primaryToken);
+    } else if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      lastAnnouncedRef.current = null;
+    }
+  }
+
+  useEffect(() => {
+    if (!voiceEnabled) return;
+    if (primaryToken?.number && primaryToken.number !== lastAnnouncedRef.current) {
+      lastAnnouncedRef.current = primaryToken.number;
+      speakAnnouncement(primaryToken);
+    }
+  }, [primaryToken?.number, voiceEnabled, lang]);
 
   return (
     <div
@@ -531,7 +567,7 @@ export function TVScreen({ state, lang = 'en', onToggleLang }) {
           )}
           <button
             type="button"
-            onClick={() => setVoiceEnabled(!voiceEnabled)}
+            onClick={toggleVoice}
             className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${
               voiceEnabled
                 ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40'
@@ -541,6 +577,16 @@ export function TVScreen({ state, lang = 'en', onToggleLang }) {
             {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
             {voiceEnabled ? tr.voiceOn : tr.voiceOff}
           </button>
+          {voiceEnabled && primaryToken && (
+            <button
+              type="button"
+              onClick={() => speakAnnouncement(primaryToken)}
+              title="Repeat announcement"
+              className="rounded-full bg-slate-800 px-3 py-1 text-xs font-semibold text-emerald-300 hover:bg-slate-700"
+            >
+              {lang === 'hi' ? 'फिर बोलें' : 'Repeat'}
+            </button>
+          )}
           <button
             type="button"
             onClick={toggleFullscreen}
