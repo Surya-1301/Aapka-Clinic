@@ -493,9 +493,23 @@ export function WalkInEntryScreen({ state, onNotify }) {
                 }
                 const digits = String(createdToken.phone || '').replace(/\D/g, '');
                 const waPhone = digits.length === 10 ? `91${digits}` : digits;
-                const body = encodeURIComponent(
-                  `${state.settings.clinicName}: Your Token #${createdToken.number} (${createdToken.opdName}) has been confirmed. Estimated time: ${createdToken.estimatedTime}.\nआपका टोकन #${createdToken.number} (${createdToken.opdName}) कन्फर्म हो गया है। अनुमानित समय: ${createdToken.estimatedTime}।`
-                );
+                const doc = state.doctors.find((d) => d.id === createdToken.doctorId);
+                const clinic = state.clinics?.find((c) => c.id === (createdToken.clinicId || doc?.clinicId));
+                const hospitalName = clinic?.name || state.settings.clinicName || 'Aapka Clinic';
+                const doctorLine = doc?.name ? `${doc.name} (${createdToken.opdName})` : createdToken.opdName;
+                const addressLine = clinic?.address ? `\n📍 ${clinic.address}` : '';
+                const text = [
+                  `*${hospitalName}* — Token Confirmed`,
+                  `Hello ${createdToken.patientName},`,
+                  `Token: *#${createdToken.number}*`,
+                  `Department: ${doctorLine}`,
+                  `Est. Time: ${createdToken.estimatedTime}${addressLine}`,
+                  '',
+                  `नमस्ते ${createdToken.patientName}, ${hospitalName} में आपका टोकन *#${createdToken.number}* (${doctorLine}) कन्फर्म हो गया है। अनुमानित समय: ${createdToken.estimatedTime}।`,
+                  '',
+                  `Powered by Aapka Clinic`,
+                ].join('\n');
+                const body = encodeURIComponent(text);
                 window.open(`https://wa.me/${waPhone}?text=${body}`, '_blank', 'noopener,noreferrer');
                 onNotify(`WhatsApp message ready for +${waPhone}.`);
               }}
