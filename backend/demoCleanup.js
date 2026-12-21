@@ -12,13 +12,3 @@ export function removeDemoData(data) {
     )),
   };
 }
-
-export const DEMO_CLEANUP_SQL = `
-DELETE FROM dbo.staff WHERE role <> 'owner' AND (
-  clinic_id = 'clinic-1' OR doctor_id IN (SELECT id FROM dbo.doctors WHERE clinic_id = 'clinic-1')
-  OR LOWER(email) = 'admin@aapkaclinic.com'
-);
-DELETE FROM dbo.tokens WHERE clinic_id = 'clinic-1' OR doctor_id IN (SELECT id FROM dbo.doctors WHERE clinic_id = 'clinic-1');
-DELETE FROM dbo.doctors WHERE clinic_id = 'clinic-1';
-DELETE FROM dbo.clinics WHERE id = 'clinic-1';
-`;

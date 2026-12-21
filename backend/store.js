@@ -338,15 +338,6 @@ class ClinicStore {
     return doc;
   }
 
-  setDoctorBreak(doctorId, { onBreak = false, breakMessage = 'Back in 15m' }) {
-    const doc = this.data.doctors.find((d) => d.id === doctorId);
-    if (!doc) throw new Error('Doctor not found.');
-    doc.onBreak = Boolean(onBreak);
-    doc.breakMessage = doc.onBreak ? String(breakMessage || 'Back in 15m').trim() : '';
-    this.save();
-    return doc;
-  }
-
   updateDoctor(doctorId, { name, opdName, timing, avgConsultMins }) {
     const doc = this.data.doctors.find((d) => d.id === doctorId);
     if (!doc) throw new Error('Doctor not found.');
