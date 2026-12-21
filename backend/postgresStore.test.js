@@ -64,6 +64,7 @@ function createMockPool() {
       if (sql.includes('CREATE TABLE') || sql.includes('CREATE INDEX')) return { rows: [], rowCount: 0 };
       if (sql.includes('SELECT COUNT(*)::int AS count FROM settings')) return { rows: [{ count: state.settings.length }] };
       if (sql.includes('SELECT id FROM staff WHERE LOWER(email)')) return { rows: [] };
+      if (sql.includes("SELECT id FROM staff WHERE role = 'owner'")) return { rows: [{ id: 'staff-3' }] };
       if (sql.includes('INSERT INTO staff')) return { rows: [], rowCount: 1 };
       if (sql.includes('SELECT * FROM settings')) return { rows: state.settings };
       if (sql.includes('SELECT * FROM clinics')) return { rows: state.clinics };

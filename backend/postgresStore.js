@@ -111,18 +111,27 @@ export class PostgresStore {
       );
     }
 
-    const ownerEmail = 'shubhamrebel0102@gmail.com';
-    const staffRes = await pool.query(
-      'SELECT id FROM staff WHERE LOWER(email) = LOWER($1) OR id = $2 LIMIT 1',
-      [ownerEmail, 'staff-3']
-    );
-    if (staffRes.rows.length === 0) {
-      await pool.query(
-        `INSERT INTO staff (id, name, phone, email, role, clinic_id, doctor_id, password_hash)
-         VALUES ($1, $2, $3, $4, $5, NULL, NULL, $6)
-         ON CONFLICT (id) DO NOTHING`,
-        ['staff-3', 'Clinic Admin', '9876543212', ownerEmail, 'owner', hashPassword('Rebel_0102')]
+    const ownerEmail = String(this.env.OWNER_EMAIL || '').trim().toLowerCase();
+    const ownerPhone = cleanPhone(this.env.OWNER_PHONE || '');
+    const ownerPassword = String(this.env.OWNER_PASSWORD || '');
+    if (ownerEmail && ownerPassword) {
+      const staffRes = await pool.query(
+        'SELECT id FROM staff WHERE LOWER(email) = LOWER($1) OR id = $2 LIMIT 1',
+        [ownerEmail, 'staff-3']
       );
+      if (staffRes.rows.length === 0) {
+        await pool.query(
+          `INSERT INTO staff (id, name, phone, email, role, clinic_id, doctor_id, password_hash)
+           VALUES ($1, $2, $3, $4, $5, NULL, NULL, $6)
+           ON CONFLICT (id) DO NOTHING`,
+          ['staff-3', 'Clinic Admin', ownerPhone || '0000000000', ownerEmail, 'owner', hashPassword(ownerPassword)]
+        );
+      }
+    } else {
+      const ownerExists = await pool.query("SELECT id FROM staff WHERE role = 'owner' LIMIT 1");
+      if (ownerExists.rows.length === 0) {
+        console.warn('No owner account exists yet. Set OWNER_EMAIL, OWNER_PHONE, and OWNER_PASSWORD in .env to seed one.');
+      }
     }
   }
 

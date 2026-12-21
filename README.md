@@ -87,7 +87,7 @@ Aapka Clinic also ships native Android builds wrapped with **Capacitor 9**:
 
 **Live SSE synchronization.** The Express backend (`backend/index.js`) maintains a `/api/stream` Server-Sent Events endpoint. Whenever a token is booked, updated, advanced by a doctor, or clinic settings change, the server broadcasts the updated state snapshot to all connected clients.
 
-**Sharded Azure SQL + Local JSON Fallback.** Production persistence uses sharded Azure SQL (`backend/azureSqlStore.js`, up to 10 × 32 GB = 320 GB). When `AZURE_SQL_*` environment variables are not set, the backend automatically falls back to local JSON persistence (`backend/data/clinic.json`) via `ClinicStore` (`backend/store.js`).
+**Self-Hosted PostgreSQL + Local JSON Fallback.** Production persistence uses **PostgreSQL 16** (`backend/postgresStore.js`) hosted on the Oracle Cloud VM with an attached **100 GB Always Free Block Volume** (`/mnt/pgdata`) and in-memory snapshot caching invalidated on writes. When PostgreSQL environment variables (`DATABASE_URL`, `POSTGRES_URL`, or `PG*`) are not set, the backend automatically falls back to local JSON persistence (`backend/data/clinic.json`) via `ClinicStore` (`backend/store.js`).
 
 ---
 
@@ -103,7 +103,7 @@ Aapka Clinic also ships native Android builds wrapped with **Capacitor 9**:
 ### Backend (`backend/`)
 
 - **Node.js** + **Express 5** — REST API, SSE stream & static serving
-- **Azure SQL Database** (`mssql`) — Sharded production SQL persistence (with local JSON fallback)
+- **PostgreSQL 16** (`pg`) — Self-hosted production relational database (with local JSON fallback)
 - **Server-Sent Events (SSE)** — Real-time state streaming
 - **Node.js Test Runner** (`node --test`) — Unit & integration tests
 
@@ -114,12 +114,15 @@ Aapka Clinic also ships native Android builds wrapped with **Capacitor 9**:
 ```txt
 Aapka-Clinic/
 ├─ backend/
-│  ├─ azureSqlStore.js             # Sharded Azure SQL Database store (mssql)
+│  ├─ aiVoiceAgent.js              # AI voice call booking helper
+│  ├─ auth.js                      # Password hashing, HMAC tokens & login rate limiting
+│  ├─ callBooking.js               # Phone / IVR (Twilio, Exotel, Vapi) booking helpers
 │  ├─ demoCleanup.js               # Demo record cleanup migration
 │  ├─ dev.js                       # Runs Express API (3001) + Vite dev server (3000)
 │  ├─ index.js                     # Express REST API, SSE stream & static frontend server
-│  ├─ schema.sql                   # Azure SQL table definitions
-│  ├─ store.js                     # Store selector (Azure SQL or local JSON)
+│  ├─ postgresStore.js             # PostgreSQL store with snapshot caching & storage metrics
+│  ├─ schema.postgres.sql          # PostgreSQL table definitions & indexes
+│  ├─ store.js                     # Store selector (PostgreSQL or local JSON fallback)
 │  └─ *.test.js                    # Backend unit tests
 ├─ frontend/
 │  ├─ public/
@@ -158,6 +161,7 @@ Aapka-Clinic/
 ### Prerequisites
 
 - **Node.js** 18+ and **npm**
+- **PostgreSQL** 14+ (optional for local dev; leave unset to use local JSON storage)
 
 ### 1. Clone the repository
 
@@ -174,14 +178,21 @@ npm install
 
 ### 3. Configure environment
 
-Create a `.env` file on the **backend** (never expose `AZURE_SQL_*` variables to Cloudflare Pages):
+Create a `.env` file on the **backend** (never expose backend secrets to Cloudflare Pages):
 
 ```env
-AZURE_SQL_SHARD_0_CONNECTION_STRING=Server=tcp:<server-0>.database.windows.net,1433;Initial Catalog=aapka-clinic;User ID=<user>;Password=<password>;Encrypt=True;TrustServerCertificate=False;
-AZURE_SQL_SHARD_1_CONNECTION_STRING=Server=tcp:<server-1>.database.windows.net,1433;Initial Catalog=aapka-clinic-shard-1;User ID=<user>;Password=<password>;Encrypt=True;TrustServerCertificate=False;
+PORT=3000
+DATABASE_URL=postgres://<db_user>:<db_password>@127.0.0.1:5432/aapka_clinic
+AUTH_SECRET=<long-random-secret>
+PG_MAX_STORAGE_MB=102400
+
+# Optional: seeds the initial owner account only if no owner exists yet
+OWNER_EMAIL=<owner@example.com>
+OWNER_PHONE=<10-digit-phone>
+OWNER_PASSWORD=<strong-password>
 ```
 
-You can expand up to `AZURE_SQL_SHARD_9_CONNECTION_STRING` (10 × 32 GB = 320 GB). Leave `AZURE_SQL_*` unset to use local JSON storage during development.
+Leave `DATABASE_URL` (and `POSTGRES_URL` / `PG*`) unset to use local JSON storage during development. Tables are created automatically on first startup.
 
 ### 4. Run in development
 
@@ -217,15 +228,18 @@ npm start
 
 ## Deployment
 
-### Frontend — Cloudflare Pages
+| Component | Platform | Notes |
+|---|---|---|
+| **Frontend (Web)** | **Cloudflare Pages** | Build: `npm run build`, Output: `frontend/dist`, Env: `VITE_API_BASE_URL` |
+| **Backend API** | **Oracle Cloud VM (PM2)** | Auto-deploys on push to `main` via `.github/workflows/deploy-backend-oracle.yml` |
+| **Database** | **PostgreSQL 16 (same Oracle VM)** | Stored on attached 100 GB Always Free Block Volume (`/mnt/pgdata`) |
+| **Android APKs** | **GitHub Actions → Releases** | Manual `workflow_dispatch` builds for Doctor (`build-apk.yml`) & Patient (`build-patient-apk.yml`) |
 
-- **Build command:** `npm run build`
-- **Build output directory:** `frontend/dist`
-- **Environment variable:** `VITE_API_BASE_URL` (your backend API URL)
+### Database backups (Oracle VM)
 
-### Backend — Oracle VM (GitHub Actions + PM2)
-
-Pushes to `main` automatically validate and deploy the backend via `.github/workflows/deploy-backend-oracle.yml` using `pm2 restart aapka-clinic --update-env`.
+```bash
+pg_dump "$DATABASE_URL" > ~/aapka-backup-$(date +%F).sql
+```
 
 ---
 

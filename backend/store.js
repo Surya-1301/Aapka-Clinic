@@ -22,16 +22,18 @@ function createInitialData() {
     },
     clinics: [],
     doctors: [],
-    staff: [
-      {
-        id: 'staff-3',
-        name: 'Clinic Admin',
-        phone: '9876543212',
-        email: 'shubhamrebel0102@gmail.com',
-        role: 'owner',
-        passwordHash: hashPassword('Rebel_0102'),
-      },
-    ],
+    staff: process.env.OWNER_EMAIL && process.env.OWNER_PASSWORD
+      ? [
+          {
+            id: 'staff-3',
+            name: 'Clinic Admin',
+            phone: String(process.env.OWNER_PHONE || '0000000000').replace(/\D/g, '').slice(-10),
+            email: String(process.env.OWNER_EMAIL).trim().toLowerCase(),
+            role: 'owner',
+            passwordHash: hashPassword(process.env.OWNER_PASSWORD),
+          },
+        ]
+      : [],
     patients: [],
     tokens: [],
     callBookings: [],
@@ -67,16 +69,7 @@ class ClinicStore {
         if (Array.isArray(parsed.staff)) {
           parsed.staff = parsed.staff.map((s) => {
             const fallback = initial.staff.find((item) => item.id === s.id);
-            const merged = fallback ? { ...fallback, ...s } : s;
-            if (merged.id === 'staff-3' && (merged.email === 'admin@aapkaclinic.com' || merged.email === 'vmazedaar@gmail.com')) {
-              return {
-                ...merged,
-                email: 'shubhamrebel0102@gmail.com',
-                role: 'owner',
-                passwordHash: hashPassword('Rebel_0102'),
-              };
-            }
-            return merged;
+            return fallback ? { ...fallback, ...s } : s;
           });
         }
       }
