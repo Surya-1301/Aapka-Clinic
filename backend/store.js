@@ -2,7 +2,7 @@ import { removeDemoData } from './demoCleanup.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AzureSqlStore, isAzureSqlConfigured } from './azureSqlStore.js';
+import { PostgresStore, isPostgresConfigured } from './postgresStore.js';
 import { hashPassword, verifyPassword } from './auth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -553,5 +553,7 @@ class ClinicStore {
   }
 }
 
-export { ClinicStore };
-export const store = isAzureSqlConfigured() ? new AzureSqlStore() : new ClinicStore();
+export { ClinicStore, PostgresStore };
+export const store = isPostgresConfigured()
+  ? new PostgresStore()
+  : new ClinicStore();

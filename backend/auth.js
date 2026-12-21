@@ -5,8 +5,8 @@ const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 function getAuthSecret() {
   return (
     process.env.AUTH_SECRET ||
-    process.env.AZURE_SQL_SHARD_0_CONNECTION_STRING ||
-    process.env.AZURE_SQL_CONNECTION_STRING ||
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_URL ||
     'aapka-clinic-dev-secret-change-in-prod'
   );
 }
